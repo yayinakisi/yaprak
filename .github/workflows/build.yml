@@ -1,5 +1,6 @@
 # Builds the installable archive from source on every push.
-# For a tag such as v1.2 the archive is attached to a draft release, which you publish by hand.
+# For a tag such as v1.2 the archive is attached to the release of that tag. If there is no release yet,
+# a draft is created, which is then published by hand.
 name: Build
 on:
   push:
@@ -23,10 +24,14 @@ jobs:
         with:
           name: yaprak
           path: release/*.tar.gz*
-      - name: Draft release
+      - name: Attach to release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          gh release create "$GITHUB_REF_NAME" --draft --title "Yaprak ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md release/*.tar.gz release/*.sha256
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" release/*.tar.gz release/*.sha256 --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" --draft --title "Yaprak ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md release/*.tar.gz release/*.sha256
+          fi
