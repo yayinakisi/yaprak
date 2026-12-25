@@ -12,9 +12,12 @@ jobs:
     runs-on: ubuntu-latest
     container: fedora:45
     steps:
+      # Without the updates repository, so that the settings page is linked against the Qt that
+      # Fedora 45 was released with. A page built with a newer Qt would not load on older systems.
       - name: Install build tools
         run: >
-          dnf -y --setopt=install_weak_deps=False install git tar gzip gh
+          dnf -y --disablerepo='*updates*' --disablerepo='*openh264*' --setopt=install_weak_deps=False
+          install --allowerasing git tar gzip gh
           python3-numpy python3-opencv python3-pillow python3-cairocffi python3-cairosvg python3-fonttools
           xcursorgen gettext cmake gcc-c++ extra-cmake-modules
           kf6-kcmutils-devel kf6-kcoreaddons-devel kf6-kconfig-devel kf6-ki18n-devel
