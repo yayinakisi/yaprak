@@ -1,0 +1,32 @@
+# Builds the installable archive from source on every push.
+# For a tag such as v1.2 the archive is attached to a draft release, which you publish by hand.
+name: Build
+on:
+  push:
+  pull_request:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - name: Install build tools
+        run: >
+          dnf -y --setopt=install_weak_deps=False install git tar gzip gh
+          python3-numpy python3-opencv python3-pillow python3-cairocffi python3-cairosvg python3-fonttools
+          xcursorgen gettext cmake gcc-c++ extra-cmake-modules
+          kf6-kcmutils-devel kf6-kcoreaddons-devel kf6-kconfig-devel kf6-ki18n-devel
+      - uses: actions/checkout@v7
+      - run: ./build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: yaprak
+          path: release/*.tar.gz*
+      - name: Draft release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          gh release create "$GITHUB_REF_NAME" --draft --title "Yaprak ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md release/*.tar.gz release/*.sha256

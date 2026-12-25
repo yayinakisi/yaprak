@@ -1,0 +1,215 @@
+# Turkish translation of the Yaprak settings page
+# SPDX-FileCopyrightText: 2026 Muse
+# SPDX-License-Identifier: GPL-2.0-or-later
+msgid ""
+msgstr ""
+"Project-Id-Version: kcm_yaprak\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n > 1;\n"
+
+msgid "Applying"
+msgstr "Uygulanıyor"
+
+msgid "Yaprak was removed and your old settings are back. Log out and back in once so that everything settles."
+msgstr "Yaprak kaldırıldı, eski ayarların geri geldi. Oturumu bir kez kapatıp açarsan her şey tam oturur."
+
+msgid "The “yaprak” command was not found. Run install.sh from the installation folder again."
+msgstr "“yaprak” komutu bulunamadı. Kurulum klasöründeki install.sh dosyasını yeniden çalıştır."
+
+msgid "Another theme is active right now. Click a color to switch to Yaprak."
+msgstr "Şu an başka bir tema açık. Bir renge tıklarsan Yaprak'a geçersin."
+
+msgid "Color"
+msgstr "Renk"
+
+msgid "Day and night"
+msgstr "Gündüz ve gece"
+
+msgid "Day"
+msgstr "Gündüz"
+
+msgid "Night"
+msgstr "Gece"
+
+msgid "Automatic"
+msgstr "Otomatik"
+
+msgid "Switches to night at sunset"
+msgstr "Gün batınca geceye geçer"
+
+msgid "Panel layout"
+msgstr "Panel düzeni"
+
+msgid "When the layout changes, the panel disappears for a few seconds and comes back in its new place. Your open windows are not affected."
+msgstr "Düzen değişince panel birkaç saniye kaybolup yeni yerinde açılır. Açık pencerelerin etkilenmez."
+
+msgid "Left"
+msgstr "Sol"
+
+msgid "Right"
+msgstr "Sağ"
+
+msgid "Bottom"
+msgstr "Alt"
+
+msgid "Top"
+msgstr "Üst"
+
+msgid "Top and bottom"
+msgstr "Üst ve alt"
+
+msgid "Top and left"
+msgstr "Üst ve sol"
+
+msgid "Islands"
+msgstr "Adalar"
+
+msgid "Notifications on top, apps at the bottom"
+msgstr "Bildirimler üstte, uygulamalar altta"
+
+msgid "Notifications on top, apps on the left"
+msgstr "Bildirimler üstte, uygulamalar solda"
+
+msgid "Two small separate panels at the bottom"
+msgstr "Altta iki ayrı küçük panel"
+
+msgid "Detached from the edge:"
+msgstr "Kenardan ayrık:"
+
+msgid "Panel floats"
+msgstr "Panel yüzer"
+
+msgid "Panel sits on the edge"
+msgstr "Panel kenara yapışır"
+
+msgid "Hiding:"
+msgstr "Gizlenme:"
+
+msgid "Always visible"
+msgstr "Hep görünür"
+
+msgid "Dodges windows"
+msgstr "Pencere gelince çekilir"
+
+msgid "Hidden until you reach the edge"
+msgstr "Kenara gidene kadar gizli"
+
+msgid "Thickness:"
+msgstr "Kalınlık:"
+
+msgid "Thin"
+msgstr "İnce"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Thick"
+msgstr "Kalın"
+
+msgid "Undo last panel change"
+msgstr "Son panel değişikliğini geri al"
+
+msgid "Go back to my panel from before Yaprak"
+msgstr "Yaprak'tan önceki panelime dön"
+
+msgid "What should be Yaprak?"
+msgstr "Neler Yaprak olsun?"
+
+msgid "A part you turn off goes back to how it was before Yaprak."
+msgstr "Kapattığın parça, Yaprak'tan önceki haline döner."
+
+msgid "Icons"
+msgstr "Simgeler"
+
+msgid "Mouse cursor"
+msgstr "Fare imleci"
+
+msgid "Font"
+msgstr "Yazı tipi"
+
+msgid "Wallpaper and lock screen picture"
+msgstr "Duvar kâğıdı ve kilit ekranı resmi"
+
+msgid "Window open and close motion"
+msgstr "Pencere açılıp kapanma hareketi"
+
+msgid "Going back"
+msgstr "Eskiye dönüş"
+
+msgid "Removes Yaprak from your computer. Your old theme, panel, wallpaper and fonts come back."
+msgstr "Yaprak'ı bilgisayarından kaldırır. Eski teman, panelin, duvar kâğıdın ve yazı tiplerin geri gelir."
+
+msgid "Remove Yaprak and Restore My Settings…"
+msgstr "Yaprak'ı kaldır, eski halime dön…"
+
+msgid "Move the widgets on your panel?"
+msgstr "Panelindekiler taşınsın mı?"
+
+msgid "Should the widgets on your panel move to the new layout in the same order? If you choose “No”, Yaprak's own arrangement is used; your pinned apps and tray settings are kept either way."
+msgstr "Paneldeki araçlar ve sıraları aynen yeni düzene taşınsın mı? “Hayır” dersen Yaprak'ın kendi dizilimi gelir; sabitlediğin uygulamalar ve tepsi ayarların yine korunur."
+
+msgid "Yes, Move Them"
+msgstr "Evet, aynen taşı"
+
+msgid "No, Use the New Arrangement"
+msgstr "Hayır, yeni dizilim gelsin"
+
+msgid "Cancel"
+msgstr "Vazgeç"
+
+msgid "Go back to your old panel"
+msgstr "Eski paneline dön"
+
+msgid "The current panel is replaced by the one you had before installing Yaprak. Colors and icons stay Yaprak. If you change your mind, use “Undo last panel change”."
+msgstr "Şu anki panel kalkar, Yaprak'ı kurmadan önceki panelin gelir. Renkler ve simgeler Yaprak olarak kalır. Vazgeçersen “Son panel değişikliğini geri al” düğmesiyle dönebilirsin."
+
+msgid "Restore My Old Panel"
+msgstr "Eski panelime dön"
+
+msgid "Remove Yaprak?"
+msgstr "Yaprak kaldırılsın mı?"
+
+msgid "All Yaprak files are deleted and your settings from before the installation come back. To use it again you will need to run install.sh again."
+msgstr "Bütün Yaprak dosyaları silinir, kurulumdan önceki ayarların geri gelir. Yeniden kullanmak istersen install.sh ile tekrar kurman gerekir."
+
+msgid "Remove and Restore"
+msgstr "Kaldır, eski halime dön"
+
+msgid "Turquoise"
+msgstr "Turkuaz"
+
+msgid "Coral"
+msgstr "Mercan"
+
+msgid "Cherry"
+msgstr "Vişne"
+
+msgid "Moss"
+msgstr "Yosun"
+
+msgid "Cobalt"
+msgstr "Kobalt"
+
+msgid "Violet"
+msgstr "Menekşe"
+
+msgid "Brick"
+msgstr "Kiremit"
+
+msgid "Ice"
+msgstr "Buz"
+
+msgid "Rose"
+msgstr "Gül"
+
+msgid "Graphite"
+msgstr "Grafit"
+
+msgid "The “yaprak” command could not be started: %1"
+msgstr "“yaprak” komutu çalıştırılamadı: %1"
+
+msgid "The command could not be completed."
+msgstr "Komut tamamlanamadı."

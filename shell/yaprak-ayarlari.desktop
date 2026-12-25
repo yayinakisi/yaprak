@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Yaprak Settings
+Name[tr]=Yaprak Ayarları
+Comment=Colors, day and night, and panel layout of the Yaprak theme
+Comment[tr]=Temanın rengi, ışığı ve panel düzeni
+Icon=yaprak-ayarlari
+Exec=sh -c 'QT_PLUGIN_PATH="$HOME/.local/lib/yaprak/qt6/plugins" exec systemsettings kcm_yaprak'
+Categories=Qt;KDE;Settings;
+Keywords=theme;panel;color;
+Keywords[tr]=tema;panel;renk;düzen;
+StartupNotify=true

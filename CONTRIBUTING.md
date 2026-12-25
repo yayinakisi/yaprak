@@ -1,0 +1,27 @@
+# Building and contributing
+
+The repository contains only sources. `dist/` and `release/` are generated and not committed.
+
+```bash
+./build.sh            # release/yaprak-<version>.tar.gz
+./build.sh --no-kcm   # without compiling the System Settings page
+```
+
+The packages needed on Fedora are listed at the top of `build.sh`.
+
+| Folder | |
+|---|---|
+| `theme/palette.py` | every color. `python3 palette.py` checks the contrast of all pairs |
+| `theme/svg.py`, `glyphs.py` | the leaf shape and the icon drawings |
+| `theme/gen_*.py` | one generator per part |
+| `theme/gen_css.py`, `union-yaprak/` | application style; `union-base/` is KDE's own and should not be edited |
+| `bin/yaprak`, `shell/` | command-line tool and the panel scripts Plasma runs |
+| `kcm/` | System Settings page (C++ and QML) |
+
+**A new color:** add a line to `FAMILY` in `theme/palette.py` and the id to `COLORS`, `color_name` and `word` in `bin/yaprak` and to the list in `install.sh`.
+
+**A new language for the settings page:** copy `kcm/po/tr.po` to `kcm/po/<language>.po` and translate the `msgstr` lines.
+
+Theme ids, configuration keys and state files keep their Turkish names, because they are stored on users' computers: `gunduz` is day, `gece` is night, `sol/sag/alt/ust` are left/right/bottom/top.
+
+When reporting a problem, please include your distribution, the Plasma version (`plasmashell --version`), the output of `yaprak` and a screenshot.

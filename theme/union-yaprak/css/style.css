@@ -1,0 +1,21 @@
+/*
+ * SPDX-License-Identifier: BSD-2-Clause
+ * Yaprak for Union. The base files come from KDE's Breeze (Union) style by
+ * Arjen Hiemstra, Akseli Lahtinen and Niccolò Venerandi; yaprak.css reshapes them.
+ */
+@import "variables.css";
+@import "defaults.css";
+@import "global.css";
+@import "button.css";
+@import "tabs.css";
+@import "delegate.css";
+@import "text.css";
+@import "check.css";
+@import "popup.css";
+@import "application.css";
+@import "bars.css";
+@import "kirigami.css";
+@import "tables.css";
+@import "calendar.css";
+@import "widgets.css";
+@import "yaprak.css";

@@ -1,0 +1,18 @@
+{
+    "KPlugin": {
+        "Name": "Yaprak",
+        "Description": "Choose the color, day or night and panel layout of the Yaprak theme",
+        "Description[tr]": "Yaprak temasının rengini, ışığını ve panel düzenini seç",
+        "Icon": "yaprak-ayarlari",
+        "License": "GPL-2.0-or-later",
+        "Authors": [
+            {
+                "Name": "Muse"
+            }
+        ]
+    },
+    "X-KDE-Keywords": "yaprak,theme,colour,color,panel,layout,dark,light",
+    "X-KDE-Keywords[tr]": "yaprak,tema,renk,panel,düzen,görev çubuğu,gece,gündüz,koyu,açık,eski tema,geri al",
+    "X-KDE-System-Settings-Parent-Category": "appearance",
+    "X-KDE-Weight": 1
+}

@@ -1,0 +1,466 @@
+#!/bin/bash
+# Yaprak: command-line tool for the Yaprak theme family for KDE Plasma.
+# SPDX-FileCopyrightText: 2026 Muse
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Writes only below ~/.local and ~/.config. Everything it changes is backed up by install.sh
+# in ~/.local/share/yaprak/yedek ("backup") and put back by `yaprak remove`.
+# Theme ids, config keys and state files keep their Turkish names (gece = night, gunduz = day).
+set -u
+DATA="${XDG_DATA_HOME:-${HOME:?}/.local/share}"
+CONF="${XDG_CONFIG_HOME:-${HOME:?}/.config}"
+STATE="$DATA/yaprak"
+COLORS="turkuaz mercan visne yosun kobalt menekse kiremit buz gul grafit"
+
+# ---- language ---------------------------------------------------------------
+TR=""; for v in "${LC_ALL:-}" "${LANGUAGE:-}" "${LC_MESSAGES:-}" "${LANG:-}"; do [ -n "$v" ] && { case "$v" in tr*) TR=1;; esac; break; }; done
+say() { if [ -n "$TR" ]; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }   # English, Turkish
+color_name() { case "$1" in turkuaz) say Turquoise Turkuaz;; mercan) say Coral Mercan;; visne) say Cherry Vişne;; yosun) say Moss Yosun;; kobalt) say Cobalt Kobalt;; menekse) say Violet Menekşe;; kiremit) say Brick Kiremit;; buz) say Ice Buz;; gul) say Rose Gül;; grafit) say Graphite Grafit;; gunduz) say Day Gündüz;; gece) say Night Gece;; esac; }
+plain() { printf '%s' "$1" | sed 's/İ/i/g;s/Ş/s/g;s/Ğ/g/g;s/Ü/u/g;s/Ö/o/g;s/Ç/c/g;s/ş/s/g;s/ı/i/g;s/ğ/g/g;s/ü/u/g;s/ö/o/g;s/ç/c/g' | LC_ALL=C tr 'A-Z' 'a-z'; }
+# Every word is accepted in English and in Turkish, with or without Turkish letters
+word() {
+    local x; x="$(plain "$1")"
+    case "$x" in
+        turquoise) x=turkuaz;; coral) x=mercan;; cherry) x=visne;; moss) x=yosun;; cobalt) x=kobalt;; violet) x=menekse;; brick) x=kiremit;; ice) x=buz;; rose) x=gul;; graphite) x=grafit;;
+        night|dark|koyu) x=gece;; day|light|acik) x=gunduz;; auto|automatic) x=otomatik;; on) x=ac;; off) x=kapat;;
+        layout) x=panel;; left) x=sol;; right) x=sag;; bottom) x=alt;; top) x=ust;; top-bottom) x=ust-alt;; top-left) x=ust-sol;; islands) x=adalar;;
+        --move) x=--tasi;; --fresh) x=--yeni;; --floating) x=--yuzen;; --attached) x=--bitisik;; --thin) x=--ince;; --thick) x=--kalin;;
+        --hide=never) x=--gizle=hayir;; --hide=dodge) x=--gizle=cekil;; --hide=auto) x=--gizle=gizlen;;
+        undo) x=geri-al;; original) x=eski;; icons) x=simge;; cursor) x=imlec;; font) x=yazi;; wallpaper) x=duvar;; motion) x=hareket;;
+        remove|uninstall) x=kaldir;; --refresh) x=--yenile;; help) x=yardim;;
+    esac
+    printf '%s' "$x"
+}
+scheme_name() { local r="$1"; echo "Yaprak$(printf '%s' "${r:0:1}" | tr 'a-z' 'A-Z')${r:1}$([ "$2" = gece ] && echo Gece || echo Gunduz)"; }
+kw() { kwriteconfig6 "$@"; }
+kr() { kreadconfig6 "$@"; }
+in_session() { [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; }
+
+current_theme() {   # "color mode" of the active Yaprak theme, or nothing
+    local p; p="$(kr --file kdeglobals --group KDE --key LookAndFeelPackage)"
+    case "$p" in org.yaprak.*) p="${p#org.yaprak.}"; echo "${p%%.*} ${p##*.}";; *) echo "";; esac
+}
+
+kwin_reload() { dbus-send --session --type=method_call --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure 2>/dev/null; }
+
+# ---- Plasma shell -----------------------------------------------------------
+PA=plasma-org.kde.plasma.desktop-appletsrc
+plasma_eval() { dbus-send --session --print-reply=literal --reply-timeout="${2:-20000}" --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript string:"$1" 2>/dev/null; }
+plasma_js() { # wait until Plasma answers, then run the script exactly once and return what it printed
+    local i c
+    for i in $(seq 40); do
+        case "$(plasma_eval 'print("ready")' 3000)" in *ready*) break;; esac
+        [ "$i" = 40 ] && return 1; sleep .5
+    done
+    c="$(plasma_eval "$1")" || return 1
+    printf '%s\n' "$c" | sed 's/^ *//'
+}
+shell_running() { ps -u "$(id -u)" -o stat=,comm= | grep -qE '^[^Z][^ ]* +plasmashell$'; }
+shell_stop() {
+    local i; SHELL_KIND=manual; SHELL_DOWN=1   # if this script is interrupted, the exit trap starts the shell again
+    systemctl --user is-active -q plasma-plasmashell.service 2>/dev/null && SHELL_KIND=unit
+    kquitapp6 plasmashell >/dev/null 2>&1
+    for i in $(seq 30); do shell_running || return 0; sleep .3; done
+    if [ $SHELL_KIND = unit ]; then systemctl --user stop plasma-plasmashell.service; else pkill -u "$(id -u)" -x plasmashell; fi
+    for i in $(seq 20); do shell_running || return 0; sleep .3; done
+    return 1
+}
+shell_start() {
+    SHELL_DOWN=""
+    local i
+    if [ "$SHELL_KIND" = unit ]; then
+        # the unit may start only 3 times in 60 seconds; reset the counter so trying several layouts in a row works
+        systemctl --user reset-failed plasma-plasmashell.service 2>/dev/null
+        systemctl --user start --no-block plasma-plasmashell.service 2>/dev/null
+        for i in $(seq 20); do shell_running && break; sleep .25; done
+    fi
+    shell_running || { setsid kstart plasmashell >/dev/null 2>&1 & }
+    plasma_js 'print("ready")' >/dev/null
+}
+
+# Exit trap. Half-edited files are restored from the snapshot, new empty panels are removed, the shell is started again.
+on_exit() {
+    local f
+    if [ "${STAGE:-}" = files ] && [ -f "$STATE/son-panel/$PA" ]; then for f in "$PA" plasmashellrc; do [ -f "$STATE/son-panel/$f" ] && cp -p "$STATE/son-panel/$f" "$CONF/$f"; done; fi
+    [ -n "${SHELL_DOWN:-}" ] && ! shell_running && shell_start
+    if [ "${STAGE:-}" = built ] && [ -n "${NEW_PANELS:-}" ]; then plasma_js "for (const p of panels()) if ([$NEW_PANELS].includes(p.id)) p.remove();" >/dev/null; fi
+    STAGE=""
+}
+trap on_exit EXIT; trap 'exit 1' INT TERM HUP
+
+# ---- panel layout -----------------------------------------------------------
+layout_name() { case "$1" in sol) say Left Sol;; sag) say Right Sağ;; alt) say Bottom Alt;; ust) say Top Üst;; ust-alt) say "Top and bottom" "Üst ve alt";; ust-sol) say "Top and left" "Üst ve sol";; adalar) say Islands Adalar;; esac; }
+panel_get() { kr --file yaprakrc --group Panel --key "$1" --default "$2"; }
+panel_snapshot() { # folder
+    mkdir -p "$1"; cp -p "$CONF/$PA" "$1/$PA" && { [ ! -f "$CONF/plasmashellrc" ] || cp -p "$CONF/plasmashellrc" "$1/plasmashellrc"; }
+}
+# Remove the given panels (by containment id) from both files
+panel_strip() {
+    local f
+    for f in "$PA" plasmashellrc; do
+        [ -f "$CONF/$f" ] || continue
+        awk -v l=" $* " '/^\[/ { s=0; if (match($0,/^\[Containments\]\[[0-9]+\]/)) { n=substr($0,16,RLENGTH-16); s=index(l," " n " ")>0 }
+            else if (match($0,/^\[PlasmaViews\]\[Panel [0-9]+\]/)) { n=substr($0,21,RLENGTH-21); s=index(l," " n " ")>0 } } !s' "$CONF/$f" > "$CONF/$f.yaprak-tmp" && mv "$CONF/$f.yaprak-tmp" "$CONF/$f"
+    done
+}
+panel_ids() { awk '/^\[/ { n=""; if ($0 ~ /^\[Containments\]\[[0-9]+\]$/) { n=$0; gsub(/^\[Containments\]\[|\]$/,"",n) } } n!="" && /^plugin=org\.kde\.panel$/ { print n }' "$1"; }
+
+panel_build() { # layout floating hiding thickness move(true/false)
+    local c a="" eski=() kume=() satir
+    in_session || { say "The panel layout can only change inside a running Plasma session." "Panel düzeni yalnızca açık bir Plasma oturumunda değişir."; return 1; }
+    [ -f "$CONF/$PA" ] || { say "The panel configuration file was not found." "Panel ayar dosyası bulunamadı."; return 1; }
+    c="$(plasma_js "var A = { duzen: '$1', yuzen: $2, gizle: '$3', kalinlik: '$4', tasi: $5 };
+$(cat "$STATE/panel.js")")" || { say "Plasma did not answer; the panel was not changed." "Plasma yanıt vermedi, panel değişmedi."; return 1; }
+    case "$c" in *"ERROR "*) say "The layout could not be built: ${c##*ERROR }" "Panel düzeni kurulamadı: ${c##*ERROR }"; return 1;; *"ORDER "*) ;; *) say "The layout could not be built: $c" "Panel düzeni kurulamadı: $c"; return 1;; esac
+    NEW_PANELS="$(sed -n 's/^ORDER \([0-9]*\) .*/\1/p' <<< "$c" | paste -sd,)"; STAGE=built
+    shell_stop || { say "Plasma did not quit; the panel was not changed." "Plasma kapanmadı, panel değişmedi."; return 1; }
+    panel_snapshot "$STATE/son-panel"
+    while IFS= read -r satir; do
+        set -- $satir
+        case "${1:-}" in
+            MOVE) kume+=(-e "s/^\\[Containments\\]\\[$3\\]\\[Applets\\]\\[$2\\]/[Containments][$4][Applets][$2]/");;
+            ORDER) a="$a$2 $3"$'\n';;
+            OLD) eski+=("$2");;
+        esac
+    done <<< "$c"
+    # the undo snapshot must not contain the new, still empty panels
+    ( CONF="$STATE/son-panel"; panel_strip $(cut -d" " -f1 <<< "$a") )
+    STAGE=files
+    [ ${#kume[@]} -gt 0 ] && sed -i "${kume[@]}" "$CONF/$PA"
+    [ ${#eski[@]} -gt 0 ] && panel_strip "${eski[@]}"
+    while read -r satir c; do [ -n "$satir" ] && kw --file "$CONF/$PA" --group Containments --group "$satir" --group General --key AppletOrder "$c"; done <<< "$a"
+    STAGE=""
+    shell_start; touch "$STATE/panel-degisti"
+}
+# Put the panels of a snapshot back. Desktop widgets and wallpaper are left alone.
+panel_restore() { # folder
+    local y="$1" n k
+    [ -f "$y/$PA" ] || { say "There is no panel backup to go back to." "Geri dönülecek panel yedeği yok."; return 1; }
+    in_session || return 1
+    n="$(panel_ids "$y/$PA" | tr '\n' ' ')"; [ -n "$n" ] || { say "The backup contains no panel." "Yedekte panel yok."; return 1; }
+    shell_stop || { shell_running || shell_start; SHELL_DOWN=""; say "Plasma did not quit; the panel was not changed." "Plasma kapanmadı, panel değişmedi."; return 1; }
+    cp -p "$CONF/$PA" "$CONF/$PA.yaprak-prev"
+    panel_strip $(panel_ids "$CONF/$PA")
+    awk -v pl=" $n" '
+        # file 1: ids in the live file are taken. file 2: panel groups of the snapshot are appended, clashing ids are renumbered
+        function no(x) { if (x in e) return e[x]; if (x in dolu) { while ((++son) in dolu); e[x]=son } else e[x]=x; dolu[e[x]]=1; return e[x] }
+        function bas(h,  r,p) { r=""; while (match(h,/\[(Containments|Applets)\]\[[0-9]+\]/)) { p=substr(h,RSTART,RLENGTH); k=p; sub(/\]\[[0-9]+\]$/,"",k); v=p; sub(/^.*\[/,"",v); sub(/\]$/,"",v); r=r substr(h,1,RSTART-1) k "][" no(v) "]"; h=substr(h,RSTART+RLENGTH) } return r h }
+        FNR==NR { if (/^\[/) { h=$0; while (match(h,/\[(Containments|Applets)\]\[[0-9]+\]/)) { v=substr(h,RSTART,RLENGTH); sub(/^.*\[/,"",v); sub(/\]$/,"",v); dolu[v]=1; if (v+0>son) son=v+0; h=substr(h,RSTART+RLENGTH) } } print; next }
+        /^\[/ { al=0; if (match($0,/^\[Containments\]\[[0-9]+\]/)) { v=substr($0,16,RLENGTH-16); al=index(pl," " v " ")>0 } if (al) { print ""; print bas($0) } next }
+        al && /^AppletOrder=/ { m=split(substr($0,13),q,";"); s=""; for (i=1;i<=m;i++) if (q[i]!="") s=s (s==""?"":";") no(q[i]); print "AppletOrder=" s; next }
+        al && NF
+        END { for (x in e) print x, e[x] > "/dev/stderr" }' "$CONF/$PA" "$y/$PA" > "$CONF/$PA.yaprak-tmp" 2> "$STATE/numaralar"
+    if [ -s "$CONF/$PA.yaprak-tmp" ]; then mv "$CONF/$PA.yaprak-tmp" "$CONF/$PA"; else cp -p "$CONF/$PA.yaprak-prev" "$CONF/$PA"; fi
+    if [ -f "$y/plasmashellrc" ]; then
+        awk -v pl=" $n" 'FNR==NR { e[$1]=$2; next } /^\[/ { al=0; if (match($0,/^\[PlasmaViews\]\[Panel [0-9]+\]/)) { v=substr($0,21,RLENGTH-21); al=index(pl," " v " ")>0; if (al) { print ""; print "[PlasmaViews][Panel " ((v in e)?e[v]:v) "]" substr($0,RLENGTH+1) } } next } al && NF' "$STATE/numaralar" "$y/plasmashellrc" >> "$CONF/plasmashellrc"
+    fi
+    unlink "$STATE/numaralar"; unlink "$CONF/$PA.yaprak-prev"
+    shell_start
+}
+panel_command() {
+    local d yu gi ka ta="" x yeni="" fark="" eka sec
+    sec="$(panel_get YuzenSecildi "")"
+    yu="$(panel_get Yuzen false)"; gi="$(panel_get Gizle none)"; ka="$(panel_get Kalinlik normal)"; d="$(panel_get Duzen "")"; eka="$ka"
+    for x in "$@"; do
+        case "$(word "$x")" in
+            sol|sag|alt|ust|ust-alt|ust-sol|adalar) d="$(word "$x")"; yeni=1;;
+            --yuzen) yu=true; fark=1; sec=1;; --bitisik) yu=false; fark=1; sec=1;;
+            --gizle=hayir) gi=none; fark=1;; --gizle=cekil) gi=dodgewindows; fark=1;; --gizle=gizlen) gi=autohide; fark=1;;
+            --ince) ka=ince; fark=1;; --normal) ka=normal; fark=1;; --kalin) ka=kalin; fark=1;;
+            --tasi) ta=true;; --yeni) ta=false;;
+            geri-al)   # running it a second time redoes the change
+                [ -f "$STATE/son-panel/$PA" ] || { say "There is no panel change to undo." "Geri alınacak bir panel değişikliği yok."; return 1; }
+                panel_snapshot "$STATE/simdiki-panel"; yeni="$(panel_get OncekiDuzen "")"
+                panel_restore "$STATE/son-panel" || return 1
+                cp "$STATE/simdiki-panel/"* "$STATE/son-panel/"; unlink "$STATE/simdiki-panel/$PA"; unlink "$STATE/simdiki-panel/plasmashellrc" 2>/dev/null; rmdir "$STATE/simdiki-panel"
+                kw --file yaprakrc --group Panel --key OncekiDuzen "$d"; kw --file yaprakrc --group Panel --key Duzen "$yeni"
+                say "The last panel change was undone." "Son panel değişikliği geri alındı."; return;;
+            eski) panel_snapshot "$STATE/son-panel"; kw --file yaprakrc --group Panel --key OncekiDuzen "$d"
+                panel_restore "$STATE/yedek" && { kw --file yaprakrc --group Panel --key Duzen eski; say "Your panel from before Yaprak is back." "Yaprak'tan önceki panelin geri geldi."; }; return;;
+            *) say "Unknown option: $x" "Tanımadım: $x"; say "Layouts: left right bottom top top-bottom top-left islands" "Düzenler: sol sağ alt üst üst-alt üst-sol adalar"; return 1;;
+        esac
+    done
+    if [ -n "$yeni" ]; then
+        if [ -z "$ta" ]; then
+            ta=true
+            if [ -t 0 ]; then
+                say "Move the widgets on your panel to the new layout, in the same order?" "Panelindeki araçlar ve sıraları aynen yeni düzene taşınsın mı?"
+                read -rp "$(say "[Y]es, move them / [n]o, use Yaprak's own arrangement: " "[E]vet, aynen taşı / [h]ayır, Yaprak'ın kendi dizilimi gelsin: ")" x; case "$x" in h*|H*|n*|N*) ta=false;; esac
+            fi
+        fi
+        # unless the user chose: layouts with two panels float, single panels stay on the edge
+        [ -z "$sec" ] && case "$d" in ust-alt|ust-sol|adalar) yu=true;; *) yu=false;; esac
+        x="$(panel_get Duzen "")"
+        panel_build "$d" "$yu" "$gi" "$ka" "$ta" || return 1
+        kw --file yaprakrc --group Panel --key OncekiDuzen "$x"; kw --file yaprakrc --group Panel --key Duzen "$d"
+        say "Panel layout: $(layout_name "$d")" "Panel düzeni: $(layout_name "$d")"
+    elif [ -n "$fark" ]; then
+        x="$(awk -v a="$eka" -v b="$ka" 'BEGIN { o["ince"]=.82; o["normal"]=1; o["kalin"]=1.22; print o[b]/o[a] }')"
+        plasma_js "var A = { yuzen: $yu, gizle: '$gi', oran: $x };
+$(cat "$STATE/panel-options.js")" >/dev/null || { say "Plasma did not answer." "Plasma yanıt vermedi."; return 1; }
+        touch "$STATE/panel-degisti"; say "Panel options changed." "Panel ayarları değişti."
+    fi
+    [ -n "$sec" ] && kw --file yaprakrc --group Panel --key YuzenSecildi 1
+    kw --file yaprakrc --group Panel --key Yuzen --type bool "$yu"; kw --file yaprakrc --group Panel --key Gizle "$gi"; kw --file yaprakrc --group Panel --key Kalinlik "$ka"
+}
+
+# Automatic mode uses the pair that follows sunset, otherwise a single picture
+wallpaper_path() { # color mode automatic?
+    if [ "$3" = true ]; then echo "$DATA/wallpapers/Yaprak-$1/#day-night"; else echo "$DATA/wallpapers/Yaprak-$1-$2/"; fi
+}
+# plasma-apply-wallpaperimage expects a file path and does not know "#day-night", so write to the desktops directly
+set_wallpaper() { # url dynamic-mode
+    in_session || return 0
+    plasma_js "for (const d of desktops()) { d.wallpaperPlugin = 'org.kde.image'; d.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General']; d.writeConfig('DynamicMode', $2); d.writeConfig('Image', '${1//\'/}'); d.reloadConfig(); }" >/dev/null
+}
+apply_wallpaper() { # color mode automatic?
+    local k; k="file://$(wallpaper_path "$@")"
+    kw --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "$k"
+    case "$3" in true) set_wallpaper "$k" 1;; *) set_wallpaper "$k" 0;; esac
+}
+
+# ---- parts: icons, cursor, font, wallpaper, motion --------------------------
+PARTS="simge imlec yazi duvar hareket"
+part_on() { [ "$(kr --file yaprakrc --group Parcalar --key "$1" --default true)" = true ]; }
+backup_get() { # file key group... : the value from before Yaprak
+    local d="$1" a="$2" g=() x v; shift 2; for x in "$@"; do g+=(--group "$x"); done
+    v="$(kr --file "$STATE/yedek/$d" "${g[@]}" --key "$a" 2>/dev/null)"
+    [ -z "$v" ] && v="$(kr --file "$STATE/yedek/kdedefaults/$d" "${g[@]}" --key "$a" 2>/dev/null)"
+    case "$v" in *aprak*|"Hanken Grotesk"*) v="";; esac; printf '%s' "$v"
+}
+# Write switched-off parts into the themes' own defaults, so they also hold when a theme is chosen in System Settings or by automatic mode
+write_parts() {
+    local d f s i y yk m st
+    st="$(backup_get kdeglobals Theme Icons)"; i="$(backup_get kcminputrc cursorTheme Mouse)"; y="$(backup_get kdeglobals font General)"; yk="$(backup_get kdeglobals smallestReadableFont General)"
+    : "${i:=breeze_cursors}" "${y:=Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1}" "${yk:=Noto Sans,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1}"
+    part_on simge && s=1 || s=0; for d in "$DATA"/plasma/look-and-feel/org.yaprak.*/contents; do
+        f="$d/defaults.asil"; [ -f "$f" ] || continue
+        case "$d" in *.gece/*) m=breeze-dark;; *) m=breeze;; esac; case "$st" in ""|breeze|breeze-dark) ;; *) m="$st";; esac
+        awk -v s=$s -v m="$m" -v ia="$(part_on imlec && echo 1 || echo 0)" -v i="$i" -v ya="$(part_on yazi && echo 1 || echo 0)" -v y="$y" -v yk="$yk" '
+            /^\[/ { g=$0 } !s && g ~ /Icons/ && /^Theme=/ { print "Theme=" m; next } !ia && /^cursorTheme=/ { print "cursorTheme=" i; next }
+            !ya && /^smallestReadableFont=/ { print "smallestReadableFont=" yk; next } !ya && /[fF]ont=/ { sub(/=.*/,"=" y); print; next } 1' "$f" > "$d/defaults"
+    done
+}
+restore_wallpaper() { # the wallpaper from before Yaprak
+    local k eski=""
+    [ -f "$STATE/onceki-tema" ] && eski="$(cat "$STATE/onceki-tema")"
+    case "$eski" in ""|org.yaprak.*) eski=org.kde.breeze.desktop;; esac
+    k="$(sed -n 's/^Image=\(file:\/\/\)\{0,1\}//p' "$STATE/yedek/$PA" 2>/dev/null | head -1)"
+    if [ -z "$k" ]; then
+        k="$(kr --file "$(find /usr/share/plasma/look-and-feel "$DATA/plasma/look-and-feel" -path "*/$eski/contents/defaults" 2>/dev/null | head -1)" --group Wallpaper --key Image)"
+        [ -n "$k" ] && k="/usr/share/wallpapers/$k/"
+    fi
+    if [ -n "$k" ] && [ -e "${k%%#*}" ]; then case "$k" in *#day-night) set_wallpaper "file://$k" 1;; *) set_wallpaper "file://$k" 0;; esac
+    else set_wallpaper "" 0; fi   # nothing recorded: leave it empty and Plasma shows its own default
+    restore_key kscreenlockerrc Image Greeter Wallpaper org.kde.image General
+}
+
+apply_theme() { # color mode
+    local r="$1" m="$2" k oto
+    k="org.yaprak.$r.$m"
+    [ -d "$DATA/plasma/look-and-feel/$k" ] || { say "Not installed: $r $m" "Bulunamadı: $r $m"; return 1; }
+    # settings a global theme cannot write itself
+    kw --file kdeglobals --group KDE --key unionStyle yaprak
+    kw --file kdeglobals --group General --key AccentColor --delete ""
+    kw --file kdeglobals --group General --key LastUsedCustomAccentColor --delete ""
+    kw --file kdeglobals --group General --key accentColorFromWallpaper --type bool false
+    kw --file kwinrc --group org.kde.kdecoration2 --key BorderSizeAuto --type bool false
+    if part_on hareket; then kw --file kwinrc --group Plugins --key yaprakEnabled --type bool true; kw --file kwinrc --group Plugins --key scaleEnabled --type bool false
+    else kw --file kwinrc --group Plugins --key yaprakEnabled --type bool false; restore_key kwinrc scaleEnabled Plugins; fi
+    write_parts
+    # automatic day/night uses this color too
+    kw --file kdeglobals --group KDE --key DefaultLightLookAndFeel "org.yaprak.$r.gunduz"
+    kw --file kdeglobals --group KDE --key DefaultDarkLookAndFeel "org.yaprak.$r.gece"
+    # Konsole and lock screen
+    kw --file konsolerc --group "Desktop Entry" --key DefaultProfile Yaprak.profile
+    [ -f "$DATA/konsole/Yaprak.profile" ] && kw --file "$DATA/konsole/Yaprak.profile" --group Appearance --key ColorScheme "$(scheme_name "$r" "$m")"
+    oto="$(kr --file kdeglobals --group KDE --key AutomaticLookAndFeel)"; [ -n "$OTO" ] && oto="$OTO"
+    [ -z "$OTO" ] && [ -n "$M" ] && [ "$oto" = true ] && { oto=false; say "Automatic mode was turned off because you chose a mode yourself. To turn it on again: yaprak auto on" "Otomatik geçiş kapandı, çünkü modu kendin seçtin. Yeniden açmak için: yaprak otomatik aç"; }
+    plasma-apply-lookandfeel -a "$k" 2>&1 | grep -v -i xrdb
+    # applying a global theme live does not change the wallpaper
+    if part_on duvar; then apply_wallpaper "$r" "$m" "$oto"; fi
+    # coming from another theme the panel keeps cached colors; refresh the style once
+    if in_session && [ -z "$S" ]; then
+        sleep 1; plasma-apply-desktoptheme breeze-dark >/dev/null 2>&1; sleep 1; plasma-apply-desktoptheme "yaprak-$r" >/dev/null 2>&1
+    fi
+    case "$oto" in true|false) kw --file kdeglobals --group KDE --key AutomaticLookAndFeel --type bool --notify "$oto";; esac
+    kwin_reload
+    say "Yaprak $(color_name "$r") $(color_name "$m") is applied." "Yaprak $(color_name "$r") $(color_name "$m") uygulandı."
+}
+
+# Delete only files we installed whose path contains "yaprak". Every path is checked; files are removed in batches of 400.
+delete_files() {
+    local f p=()
+    shopt -s nocasematch
+    while IFS= read -r f; do
+        [[ -z "$f" || "$f" == /* || "$f" == *..* || "$f" != *yaprak* ]] && continue
+        p+=("${DATA:?}/${f:?}")
+        if [ ${#p[@]} -ge 400 ]; then rm -f -- "${p[@]}"; p=(); fi
+    done < "$STATE/dosyalar"
+    [ ${#p[@]} -gt 0 ] && rm -f -- "${p[@]}"
+    if [ -f "$STATE/klasorler" ]; then   # deepest first; rmdir never touches a folder that is not empty
+        p=(); while IFS= read -r f; do [[ -z "$f" || "$f" == /* || "$f" == *..* ]] || p+=("${DATA:?}/${f:?}"); done < <(sort -r "$STATE/klasorler")
+        [ ${#p[@]} -gt 0 ] && rmdir -- "${p[@]}" 2>/dev/null
+    fi
+    shopt -u nocasematch
+}
+
+restore_key() { # file key group... : restore the backed-up value, or delete the key if there was none
+    local d="$1" a="$2" g=() v="" x; shift 2
+    for x in "$@"; do g+=(--group "$x"); done
+    [ -f "$STATE/yedek/$d" ] && v="$(kr --file "$STATE/yedek/$d" "${g[@]}" --key "$a")"
+    if [ -n "$v" ]; then kw --file "$d" "${g[@]}" --key "$a" "$v"; elif grep -qE "^$a(\[[^]]*\])?=" "$CONF/$d" 2>/dev/null; then kw --file "$d" "${g[@]}" --key "$a" --delete ""; fi
+}
+drop_default() { # clear our value in kdedefaults
+    local d="$1" a="$2" g=() x; shift 2
+    [ -f "$CONF/kdedefaults/$d" ] || return 0
+    for x in "$@"; do g+=(--group "$x"); done
+    kw --file "$CONF/kdedefaults/$d" "${g[@]}" --key "$a" --delete ""
+}
+
+# Without a graphical session (text console) the KDE tools do not work: put the backed-up files back as they were.
+rescue() {
+    local f
+    for f in kdeglobals kwinrc plasmarc kcminputrc ksplashrc konsolerc kscreenlockerrc plasmashellrc plasma-org.kde.plasma.desktop-appletsrc; do
+        [ -f "$CONF/$f" ] && mv "$CONF/$f" "$CONF/$f.yaprak-sonrasi"
+        [ -f "$STATE/yedek/$f" ] && cp -p "$STATE/yedek/$f" "$CONF/$f"
+    done
+    [ -d "$CONF/kdedefaults" ] && mv "$CONF/kdedefaults" "$CONF/kdedefaults.yaprak-sonrasi-$(date +%s)"
+    [ -d "$STATE/yedek/kdedefaults" ] && cp -rp "$STATE/yedek/kdedefaults" "$CONF/kdedefaults"
+    finish_removal
+}
+finish_removal() {
+    local k
+    [ -f "$STATE/dosyalar" ] && delete_files
+    fc-cache -f >/dev/null 2>&1; in_session && kbuildsycoca6 >/dev/null 2>&1
+    for k in dosyalar klasorler onceki-tema panel-degisti "son-panel/$PA" son-panel/plasmashellrc; do [ -f "$STATE/$k" ] && unlink "$STATE/$k"; done
+    rmdir "$STATE/son-panel" 2>/dev/null
+    [ -d "$STATE/yedek" ] && mv "$STATE/yedek" "$STATE/yedek-$(date +%Y%m%d-%H%M%S)"   # the backup is kept on purpose
+    [ -f "$CONF/yaprakrc" ] && unlink "$CONF/yaprakrc"
+    unlink "$HOME/.local/bin/yaprak" 2>/dev/null
+    k="$HOME/.local/lib/yaprak/qt6/plugins/plasma/kcms/systemsettings"
+    [ -f "$k/kcm_yaprak.so" ] && unlink "$k/kcm_yaprak.so"
+    while [ "$k" != "$HOME/.local/lib" ]; do rmdir "$k" 2>/dev/null || break; k="${k%/*}"; done
+    [ -f "$CONF/plasma-workspace/env/yaprak.sh" ] && unlink "$CONF/plasma-workspace/env/yaprak.sh"
+    say "Done. The backup of your old settings is kept in $STATE." "Bitti. Eski ayarların yedeği $STATE içinde duruyor."
+    say "Log out and back in once so that everything settles." "Her şeyin tam oturması için oturumu kapatıp aç."
+}
+
+remove_theme() {
+    say "Removing Yaprak…" "Yaprak kaldırılıyor…"
+    if ! in_session; then
+        [ -d "$STATE/yedek" ] || { say "No backup was found; run this inside a Plasma session." "Yedek bulunamadı; bunu Plasma oturumunun içinden çalıştır."; exit 1; }
+        rescue; return
+    fi
+    local eski="" k
+    [ -f "$STATE/onceki-tema" ] && eski="$(cat "$STATE/onceki-tema")"
+    case "$eski" in ""|org.yaprak.*) eski=org.kde.breeze.desktop;; esac
+    for k in font menuFont toolBarFont smallestReadableFont; do drop_default kdeglobals $k General; restore_key kdeglobals $k General; done
+    drop_default kdeglobals activeFont WM; restore_key kdeglobals activeFont WM
+    for k in ButtonsOnLeft ButtonsOnRight BorderSize; do drop_default kwinrc $k org.kde.kdecoration2; restore_key kwinrc $k org.kde.kdecoration2; done
+    drop_default kwinrc LayoutName TabBox; restore_key kwinrc LayoutName TabBox
+    in_session && plasma-apply-lookandfeel -a "$eski" 2>&1 | grep -v -i xrdb
+    # icons, colors, cursor, style and window frames the user had chosen
+    restore_key kdeglobals Theme Icons; restore_key kdeglobals widgetStyle KDE; restore_key kcminputrc cursorTheme Mouse; restore_key ksplashrc Theme KSplash
+    for k in library theme; do restore_key kwinrc $k org.kde.kdecoration2; done
+    k="$(kr --file "$STATE/yedek/kdeglobals" --group General --key ColorScheme)"; [ -n "$k" ] && in_session && plasma-apply-colorscheme "$k" >/dev/null 2>&1
+    k="$(kr --file "$STATE/yedek/plasmarc" --group Theme --key name)"; [ -n "$k" ] && in_session && plasma-apply-desktoptheme "$k" >/dev/null 2>&1
+    for k in unionStyle DefaultLightLookAndFeel DefaultDarkLookAndFeel AutomaticLookAndFeel; do restore_key kdeglobals $k KDE; done
+    for k in AccentColor LastUsedCustomAccentColor accentColorFromWallpaper; do restore_key kdeglobals $k General; done
+    restore_key kwinrc BorderSizeAuto org.kde.kdecoration2; restore_key kwinrc yaprakEnabled Plugins; restore_key kwinrc scaleEnabled Plugins
+    restore_key konsolerc DefaultProfile "Desktop Entry"; restore_key kscreenlockerrc Image Greeter Wallpaper org.kde.image General
+    kwin_reload
+    # the old panel if we changed it, and the old wallpaper in any case
+    if [ -f "$STATE/panel-degisti" ] && [ -f "$STATE/yedek/$PA" ]; then panel_restore "$STATE/yedek" && say "Your old panel is back." "Eski panel düzenin geri geldi."; fi
+    if part_on duvar; then restore_wallpaper; fi
+    finish_removal
+}
+
+usage() {
+    local r c=""; for r in $COLORS; do c="$c$(color_name "$r"), "; done; c="${c%, }"
+    if [ -n "$TR" ]; then cat <<Y
+Yaprak: KDE Plasma teması
+Bütün ayarlar Sistem Ayarları > Görünüş ve Biçem > Yaprak sayfasında da var.
+
+  yaprak                       şu anki durumu ve seçenekleri gösterir
+  yaprak vişne gece            rengi ve modu değiştirir
+  yaprak vişne                 yalnızca rengi değiştirir
+  yaprak gece | gündüz         yalnızca modu değiştirir
+  yaprak otomatik aç | kapat   gün batınca gece haline geçer
+
+  yaprak panel DÜZEN           panel düzeni: sol sağ alt üst üst-alt üst-sol adalar
+      --taşı | --yeni          panelindekileri aynen taşı | Yaprak'ın dizilimini kur
+      --yüzen | --bitişik      panel kenardan ayrık dursun | kenara yapışsın
+      --gizle=hayır|çekil|gizlen   hep görünür | pencere gelince çekilir | hep gizli
+      --ince | --normal | --kalın
+  yaprak panel geri-al         son panel değişikliğini geri alır
+  yaprak panel eski            Yaprak'tan önceki panelini geri getirir
+
+  yaprak PARÇA aç | kapat      parçalar: simge, imleç, yazı, duvar, hareket
+  yaprak kaldır                temayı siler, eski ayarları geri getirir
+
+Renkler: $c
+Y
+    else cat <<Y
+Yaprak: a theme family for KDE Plasma
+Everything is also in System Settings > Appearance & Style > Yaprak.
+
+  yaprak                       show the current state and these options
+  yaprak cherry night          change color and mode
+  yaprak cherry                change the color only
+  yaprak night | day           change the mode only
+  yaprak auto on | off         switch to night at sunset
+
+  yaprak panel LAYOUT          left right bottom top top-bottom top-left islands
+      --move | --fresh         keep your widgets and their order | use Yaprak's own arrangement
+      --floating | --attached  detach the panel from the edge | keep it on the edge
+      --hide=never|dodge|auto  always visible | dodge windows | hidden until you reach the edge
+      --thin | --normal | --thick
+  yaprak panel undo            undo the last panel change
+  yaprak panel original        bring back the panel you had before Yaprak
+
+  yaprak PART on | off         parts: icons, cursor, font, wallpaper, motion
+  yaprak remove                remove the theme and restore your old settings
+
+Colors: $c
+Y
+    fi
+}
+part_name() { case "$1" in simge) say icons simge;; imlec) say cursor imleç;; yazi) say font yazı;; duvar) say wallpaper duvar;; hareket) say motion hareket;; esac; }
+status() {
+    local k a=""
+    [ "$(kr --file kdeglobals --group KDE --key AutomaticLookAndFeel)" = true ] && a="$(say " (automatic)" " (otomatik)")"
+    [ -n "$S" ] && say "Now: Yaprak $(color_name "$SR") $(color_name "$SM")$a" "Şu an: Yaprak $(color_name "$SR") $(color_name "$SM")$a"
+    k="$(layout_name "$(panel_get Duzen "")")"; [ -n "$k" ] && say "Panel layout: $k" "Panel düzeni: $k"
+    for k in $PARTS; do part_on $k || say "Turned off: $(part_name $k)" "Kapalı parça: $(part_name $k)"; done; echo
+}
+set_part() { # part ac|kapat
+    local v=true; [ "$2" = kapat ] && v=false
+    [ "$1" = duvar ] && [ $v = false ] && part_on duvar && [ -d "$STATE/yedek" ] && restore_wallpaper
+    kw --file yaprakrc --group Parcalar --key "$1" --type bool $v
+}
+
+S="$(current_theme)"; SR="${S%% *}"; SM="${S##* }"; [ -z "$SR" ] && SR=turkuaz; [ -z "$SM" ] && SM=gunduz
+if [ $# -eq 0 ]; then status; usage; exit 0; fi
+R=""; M=""; OTO=""
+while [ $# -gt 0 ]; do
+    a="$(word "$1")"
+    case "$a" in
+        gece|gunduz) M="$a";;
+        panel) shift; [ $# -eq 0 ] && set -- sol; panel_command "$@"; exit $?;;
+        kaldir) remove_theme; exit 0;;
+        otomatik|--otomatik)
+            b="$(word "${2:-}")"; OTO=true
+            case "$b" in kapat) OTO=false; shift;; ac) shift;; esac;;
+        simge|imlec|yazi|duvar|hareket)
+            b="$(word "${2:-}")"; case "$b" in ac|kapat) set_part "$a" "$b"; shift;; *) say "Usage: yaprak $(part_name "$a") on | off" "Kullanım: yaprak $(part_name "$a") aç | kapat"; exit 1;; esac;;
+        --yenile) ;;   # used by install.sh: apply the same color again
+        -h|--help|yardim) usage; exit 0;;
+        *) case " $COLORS " in *" $a "*) R="$a";; *) say "Unknown option: $1" "Tanımadım: $1"; echo; usage; exit 1;; esac;;
+    esac
+    shift
+done
+apply_theme "${R:-$SR}" "${M:-$SM}" || exit 1
+[ "$OTO" = true ] && say "Automatic mode is on: night starts at sunset." "Otomatik geçiş açık: gün batınca gece haline geçer."
+[ "$OTO" = false ] && say "Automatic mode is off." "Otomatik geçiş kapalı."
+exit 0

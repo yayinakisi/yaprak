@@ -1,0 +1,5 @@
+dist/
+release/
+cursors-tmp/
+__pycache__/
+theme/union-yaprak/css/yaprak.css

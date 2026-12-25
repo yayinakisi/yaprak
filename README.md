@@ -1,0 +1,98 @@
+# Yaprak
+
+A theme family for KDE Plasma 6.8 and newer: 10 colors, each with a day and a night version, plus its own page in System Settings. *Yaprak* (yah-PRAHK) is Turkish for *leaf*.
+
+[Türkçe](README.tr.md)
+
+![Yaprak Cobalt Night](docs/night.jpg)
+
+**The idea:** everything you can act on is a leaf, with two round corners on one diagonal and two crisp ones on the other. When something is pressed, checked or selected, the leaf turns and the round corners move to the other diagonal. So you can read the state from the shape, not only from the color. Places you write in stay plain, crisp sheets.
+
+![All 20 themes](docs/colors.jpg)
+
+Turquoise, Coral, Cherry, Moss, Cobalt, Violet, Brick, Ice, Rose, Graphite.
+
+## Install
+
+Download `yaprak-1.2.tar.gz` from the [Releases page](../../releases), then:
+
+```bash
+tar xzf yaprak-1.2.tar.gz
+cd yaprak-1.2
+./install.sh
+```
+
+The installer asks for a color, day or night, and a panel layout. The default is to leave your panel alone. Log out and back in once when it is done. Running a newer `install.sh` over an old version updates it and keeps your choices.
+
+**Requirements:** Plasma 6.8 or newer with `plasma-union` and `aurorae`. On Fedora the installer adds them if they are missing. The ready-made settings page is for x86_64; everything it does is also available with the `yaprak` command.
+
+## Settings
+
+![The Yaprak page in System Settings](docs/settings.png)
+
+**System Settings > Appearance & Style > Yaprak**
+
+- color, and day, night or automatic (switches at sunset)
+- seven panel layouts: left, right, bottom, top, top and bottom, top and left, islands
+- floating, hiding and thickness of the panel
+- icons, cursor, font, wallpaper and window motion can each be switched off
+- undo the last panel change, go back to the panel you had before Yaprak, or remove everything
+
+![Four of the panel layouts](docs/panels.jpg)
+
+When you change the layout you are asked whether the widgets on your panel should move along in the same order. Either way your pinned apps, launcher favorites and tray settings are kept. Only the screen that holds the task manager changes; panels on other monitors are left alone.
+
+The same from a terminal:
+
+```bash
+yaprak                        # current state and all options
+yaprak cobalt night
+yaprak auto on
+yaprak panel top-bottom       # left right bottom top top-bottom top-left islands
+yaprak panel --floating --hide=dodge --thin
+yaprak panel undo
+yaprak icons off              # icons cursor font wallpaper motion
+yaprak remove                 # remove the theme and restore your old settings
+```
+
+## What it covers
+
+| Where | |
+|---|---|
+| Panel, launcher, notifications, tooltips, desktop widgets | complete |
+| Application controls (Qt Widgets and Qt Quick, through KDE's Union) | complete |
+| Window frames, Alt+Tab, window open and close motion | complete |
+| Icons | folders, KDE applications, settings, file types, tray and common actions; the rest comes from Breeze |
+| Cursor, wallpaper, splash screen, Konsole, Kate, font | complete |
+| Lock and logout screens | colors, icons and wallpaper; the layout is Plasma's |
+| GTK applications | colors |
+| Applications that draw their own interface (Firefox, Chrome, Discord…) | window frame only, where they do not draw their own title bar |
+| Login screen | not changed |
+
+## Is it safe to install?
+
+Plasma themes can run code, so you should look before you install one. This is what Yaprak does:
+
+- It writes only below `~/.local` and `~/.config`. `sudo` is used for one thing: installing `plasma-union` and `aurorae` from Fedora's repository when they are missing.
+- Your old settings are copied to `~/.local/share/yaprak/yedek` before anything changes. `yaprak remove` restores them and deletes only files that the installer put there.
+- If a layout change is interrupted, the previous panel configuration is put back and the panel is started again.
+- The only compiled part is the System Settings page (`kcm_yaprak.so`). Its source is in [`kcm/`](kcm), it is loaded only when you open that page, and you can compile it yourself with `kcm/build-local.sh`.
+- The whole archive can be built from this repository with `./build.sh`.
+
+**If something goes wrong:** press `Ctrl+Alt+F3`, log in, run `~/.local/bin/yaprak remove`, go back with `Ctrl+Alt+F1` or `F2` and log in again.
+
+## Known limits
+
+- Tested on Fedora 45 with Plasma 6.8.4. Other distributions have not been tested yet.
+- Union is young. If an application looks wrong, choose Breeze in System Settings > Application Style; colors and everything else stay.
+- KDE applications from Flatpak may not contain Union. They use the Breeze style with Yaprak's colors.
+- Some things come from Union itself and also happen with its Breeze style: the small previews on the Colors page use the active theme's color, checkboxes in some lists touch the icon next to them, and the text on some progress bars crosses the bar.
+- In automatic mode, Konsole keeps its colors until `yaprak` runs again.
+
+## Building and contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+Mostly GPL-2.0-or-later, with some parts under other free licenses. See [LICENSING.md](LICENSING.md).
