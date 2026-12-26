@@ -124,6 +124,14 @@ msgstr "Kapattığın parça, Yaprak'tan önceki haline döner."
 msgid "Icons"
 msgstr "Simgeler"
 
+#: ui/main.qml
+msgid "Icons of other applications: seat them on a leaf"
+msgstr "Diğer uygulamaların simgeleri: yaprağa oturt"
+
+#: ui/main.qml
+msgid "Shapes in GTK applications such as GIMP and Inkscape"
+msgstr "GIMP ve Inkscape gibi GTK uygulamalarının biçimi"
+
 msgid "Mouse cursor"
 msgstr "Fare imleci"
 

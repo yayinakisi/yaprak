@@ -223,12 +223,17 @@ itemdelegate:highlighted, checkdelegate:highlighted, radiodelegate:highlighted, 
     & toolbutton, & checkbox, & radiobutton, & switch, & label {{ color: var(--highlight-text-color); icon-color: var(--highlight-text-color); }}
     & progressbar {{ background-color: modify-color(var(--highlight-text-color) set-alpha 0.28); & > track, & > chunk {{ background-color: var(--highlight-text-color); }} }}
     & slider {{ background-color: modify-color(var(--highlight-text-color) set-alpha 0.28); & > fill {{ background-color: var(--highlight-text-color); }} & > handle {{ border-color: var(--highlight-text-color); }} }}
-    & switch > indicator {{ background-color: modify-color(var(--highlight-text-color) set-alpha 0.14); border-color: var(--highlight-text-color); & > handle {{ background-color: var(--highlight-text-color); }} }}
+    /* off is an empty outline, on is a filled track: the two must differ even though the row is accent itself */
+    & switch > indicator {{ background-color: transparent; border: 1.5px solid var(--highlight-text-color); & > handle {{ width: 13px; height: 13px; background-color: var(--highlight-text-color); }} }}
+    & switch:checked > indicator {{ background-color: var(--highlight-text-color); & > handle {{ background-color: var(--highlight-color); }} }}
+    & switch:disabled > indicator {{ background-color: transparent; border-color: modify-color(var(--highlight-text-color) set-alpha 0.4); & > handle {{ background-color: modify-color(var(--highlight-text-color) set-alpha 0.4); }} }}
 }}
+/* System Settings puts a switch flush against the end of a sidebar row, over the row's round corner */
+itemdelegate switch {{ padding-left: 8px; padding-right: 10px; }}
 checkdelegate:highlighted > indicator, itemdelegate:highlighted checkbox > indicator {{ background-color: modify-color(var(--highlight-text-color) set-alpha 0.14); border-color: var(--highlight-text-color); }}
 radiodelegate:highlighted > indicator, itemdelegate:highlighted radiobutton > indicator {{ background-color: modify-color(var(--highlight-text-color) set-alpha 0.14); border-color: var(--highlight-text-color); }}
-switchdelegate:highlighted > indicator {{ background-color: modify-color(var(--highlight-text-color) set-alpha 0.14); border-color: var(--highlight-text-color); & > handle {{ background-color: var(--highlight-text-color); }} }}
-switchdelegate:highlighted:checked > indicator {{ background-color: var(--highlight-color); border-color: var(--highlight-text-color); & > handle {{ background-color: var(--highlight-text-color); }} }}
+switchdelegate:highlighted > indicator {{ background-color: transparent; border: 1.5px solid var(--highlight-text-color); & > handle {{ background-color: var(--highlight-text-color); }} }}
+switchdelegate:highlighted:checked > indicator {{ background-color: var(--highlight-text-color); border-color: var(--highlight-text-color); & > handle {{ background-color: var(--highlight-color); }} }}
 
 /* ---- menus, tooltips, dialogs -------------------------------------------------- */
 menu, popup {{ {leaf('14px','3px')} box-shadow: 0px 6px var(--popup-shadow-size) 0px rgba(0, 0, 0, 0.26); }}

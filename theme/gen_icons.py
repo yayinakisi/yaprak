@@ -36,6 +36,7 @@ def folder(g,p,tint=None,opened=False):
 FOLD={'documents':'doc','download':'download','downloads':'download','music':'music','sound':'music','podcast':'mic','picture':'image','pictures':'image','image':'image','images':'image','image-people':'people','video':'play','videos':'play','publicshare':'people','public':'people','templates':'template','remote':'globe','network':'nodes','root':'shield','favorites':'star','bookmark':'bookmark','cloud':'cloud','gdrive':'cloud','dropbox':'cloud','onedrive':'cloud','owncloud':'cloud','development':'code','script':'term','git':'branch','games':'pad','temp':'clock','recent':'clock','locked':'lock','encrypted':'lock','decrypted':'unlock','unlocked':'unlock','activities':'leaf2','html':'globe','text':'lines','txt':'lines','notes':'note','log':'tasks','mail':'mail','print':'printer','tar':'archive','important':'warn','trash':'trash','table':'table','presentation':'slides','chart':'chart','calculate':'calc','book':'book','library':'book','comic':'chat','database':'db','desktop':'display','design':'brush','paint':'brush','drawing':'pencil','sign':'pencil','extension':'puzzle','language':'flag','build':'box','deb':'box','rpm':'box','flatpak':'box','snap':'box','appimage':'box','docker':'box','crash':'bug','java':'code','godot':'pad','blender':'layers','android':'phone','mac':'laptop','windows':'window','share-windows':'nodes'}
 HUES={'red':(.60,.19,25),'orange':(.66,.16,52),'yellow':(.72,.13,80),'green':(.60,.14,148),'cyan':(.62,.10,200),'blue':(.55,.18,258),'violet':(.55,.18,300),'magenta':(.58,.19,345),'brown':(.52,.07,55),'grey':(.60,.01,260),'black':(.34,.01,260)}
 # ---- app tiles -----------------------------------------------------------------
+TILES=(22,32,48,64,96,128,256)
 TILE={'teal':(.55,.10,195),'coral':(.62,.18,30),'cherry':(.50,.18,8),'moss':(.55,.13,148),'cobalt':(.52,.19,262),'violet':(.53,.18,300),'brick':(.56,.13,42),'ice':(.62,.11,232),'rose':(.62,.15,352),'ink':(.36,.02,260),'mint':(.60,.11,170),'plum':(.45,.11,325)}
 def tile(g,c,gw=2.05):
     b=ok(*TILE[c]); s=P(rr(3,3,58,58,(25,5,25,5)),b)+P(rr(3,3,58,58,(25,5,25,5))+' '+rr(4.2,4.2,55.6,55.6,(23.8,3.8,23.8,3.8)),'#000000',.18)
@@ -183,8 +184,8 @@ PanelDefault=48
 PanelSizes=16,22,32,48,64,128,256
 DialogDefault=32
 DialogSizes=16,22,32,48,64,128,256
-KDE-Extensions=.svg
-Directories={','.join(x[0] for x in sec)}
+KDE-Extensions=.svg,.png
+Directories={','.join([x[0] for x in sec]+[f'tiles/{z}' for z in TILES])}
 ScaledDirectories={','.join(f'{x[0]}@{k}x' for x in sec for k in (2,3))}
 
 '''
@@ -192,6 +193,13 @@ ScaledDirectories={','.join(f'{x[0]}@{k}x' for x in sec for k in (2,3))}
         t+=f'[{d}]\nSize={z}\nContext={ctx}\nMinSize={lo}\nMaxSize={hi}\nType={ty}\n\n'
         for k in (2,3):
             t+=f'[{d}@{k}x]\nSize={z}\nScale={k}\nContext={ctx}\nMinSize={lo}\nMaxSize={hi}\nType={ty}\n\n'; os.symlink(d,f'{r}/{d}@{k}x')
+    # filled on the user's computer by yaprak-tiles: icons of other applications, seated on a leaf
+    for i,z in enumerate(TILES):
+        lo=8 if i==0 else (TILES[i-1]+1); hi=512 if i==len(TILES)-1 else z
+        t+=f'[tiles/{z}]\nSize={z}\nContext=Applications\nMinSize={lo}\nMaxSize={hi}\nType=Scalable\n\n'
+    if dark: os.symlink('../yaprak/tiles',f'{r}/tiles')
+    else:
+        for z in TILES: os.makedirs(f'{r}/tiles/{z}',exist_ok=True)
     open(f'{r}/index.theme','w').write(t); tot=sum(len(q) for _,_,q in os.walk(r)); return a,tot
 def write(out):
     for d,k in ((f'{out}/icons/yaprak',False),(f'{out}/icons/yaprak-gece',True)): print(os.path.basename(d),*build(d,k))

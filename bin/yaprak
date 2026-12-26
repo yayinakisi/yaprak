@@ -10,6 +10,7 @@ set -u
 DATA="${XDG_DATA_HOME:-${HOME:?}/.local/share}"
 CONF="${XDG_CONFIG_HOME:-${HOME:?}/.config}"
 STATE="$DATA/yaprak"
+LIB="$HOME/.local/lib/yaprak"
 COLORS="turkuaz mercan visne yosun kobalt menekse kiremit buz gul grafit"
 
 # ---- language ---------------------------------------------------------------
@@ -24,9 +25,10 @@ word() {
         turquoise) x=turkuaz;; coral) x=mercan;; cherry) x=visne;; moss) x=yosun;; cobalt) x=kobalt;; violet) x=menekse;; brick) x=kiremit;; ice) x=buz;; rose) x=gul;; graphite) x=grafit;;
         night|dark|koyu) x=gece;; day|light|acik) x=gunduz;; auto|automatic) x=otomatik;; on) x=ac;; off) x=kapat;;
         layout) x=panel;; left) x=sol;; right) x=sag;; bottom) x=alt;; top) x=ust;; top-bottom) x=ust-alt;; top-left) x=ust-sol;; islands) x=adalar;;
-        --move) x=--tasi;; --fresh) x=--yeni;; --floating) x=--yuzen;; --attached) x=--bitisik;; --thin) x=--ince;; --thick) x=--kalin;;
+        --fix) x=--duzelt;; --move) x=--tasi;; --fresh) x=--yeni;; --floating) x=--yuzen;; --attached) x=--bitisik;; --thin) x=--ince;; --thick) x=--kalin;;
         --hide=never) x=--gizle=hayir;; --hide=dodge) x=--gizle=cekil;; --hide=auto) x=--gizle=gizlen;;
         undo) x=geri-al;; original) x=eski;; icons) x=simge;; cursor) x=imlec;; font) x=yazi;; wallpaper) x=duvar;; motion) x=hareket;;
+        tiles|karolar) x=karo;; refresh) x=yenile;; report) x=rapor;;
         remove|uninstall) x=kaldir;; --refresh) x=--yenile;; help) x=yardim;;
     esac
     printf '%s' "$x"
@@ -106,7 +108,7 @@ panel_strip() {
 panel_ids() { awk '/^\[/ { n=""; if ($0 ~ /^\[Containments\]\[[0-9]+\]$/) { n=$0; gsub(/^\[Containments\]\[|\]$/,"",n) } } n!="" && /^plugin=org\.kde\.panel$/ { print n }' "$1"; }
 
 panel_build() { # layout floating hiding thickness move(true/false)
-    local c a="" eski=() kume=() satir
+    local c a="" eski=() kume=() satir x y ayar="" duzen="$1"
     in_session || { say "The panel layout can only change inside a running Plasma session." "Panel düzeni yalnızca açık bir Plasma oturumunda değişir."; return 1; }
     [ -f "$CONF/$PA" ] || { say "The panel configuration file was not found." "Panel ayar dosyası bulunamadı."; return 1; }
     c="$(plasma_js "var A = { duzen: '$1', yuzen: $2, gizle: '$3', kalinlik: '$4', tasi: $5 };
@@ -120,6 +122,7 @@ $(cat "$STATE/panel.js")")" || { say "Plasma did not answer; the panel was not c
         case "${1:-}" in
             MOVE) kume+=(-e "s/^\\[Containments\\]\\[$3\\]\\[Applets\\]\\[$2\\]/[Containments][$4][Applets][$2]/");;
             ORDER) a="$a$2 $3"$'\n';;
+            SET) ayar="$ayar$2 $3 $4 $5"$'\n';;
             OLD) eski+=("$2");;
         esac
     done <<< "$c"
@@ -129,8 +132,24 @@ $(cat "$STATE/panel.js")")" || { say "Plasma did not answer; the panel was not c
     [ ${#kume[@]} -gt 0 ] && sed -i "${kume[@]}" "$CONF/$PA"
     [ ${#eski[@]} -gt 0 ] && panel_strip "${eski[@]}"
     while read -r satir c; do [ -n "$satir" ] && kw --file "$CONF/$PA" --group Containments --group "$satir" --group General --key AppletOrder "$c"; done <<< "$a"
+    while read -r satir c x y; do [ -n "$satir" ] && kw --file "$CONF/$PA" --group Containments --group "$satir" --group Applets --group "$c" --group Configuration --group General --key "$x" "$y"; done <<< "$ayar"
     STAGE=""
     shell_start; touch "$STATE/panel-degisti"
+    panel_tidy "$duzen"
+}
+# Two panels that meet: the apps panel gets what the status panel leaves, minus a visible gap. Beyond that the task
+# manager shrinks its entries instead of sliding under the other panel. The status panel needs a moment to find its size.
+panel_tidy() { # layout
+    local i n="" o=""
+    case "$1" in adalar|ust-sol|ust-alt) ;; *) return 0;; esac
+    in_session && [ -f "$STATE/panel-tidy.js" ] || return 0
+    for i in $(seq 16); do
+        n="$(plasma_js "var LAYOUT = '$1';
+$(cat "$STATE/panel-tidy.js")" | tr -dc 0-9a-z)"
+        [ "$n" = none ] && return 0
+        [ "$n" -gt 60 ] 2>/dev/null && [ "$n" = "$o" ] && return 0
+        o="$n"; sleep .5
+    done
 }
 # Put the panels of a snapshot back. Desktop widgets and wallpaper are left alone.
 panel_restore() { # folder
@@ -168,6 +187,7 @@ panel_command() {
             --gizle=hayir) gi=none; fark=1;; --gizle=cekil) gi=dodgewindows; fark=1;; --gizle=gizlen) gi=autohide; fark=1;;
             --ince) ka=ince; fark=1;; --normal) ka=normal; fark=1;; --kalin) ka=kalin; fark=1;;
             --tasi) ta=true;; --yeni) ta=false;;
+            --duzelt) panel_tidy "$d"; return;;   # pull overlapping panels apart, change nothing else
             geri-al)   # running it a second time redoes the change
                 [ -f "$STATE/son-panel/$PA" ] || { say "There is no panel change to undo." "Geri alınacak bir panel değişikliği yok."; return 1; }
                 panel_snapshot "$STATE/simdiki-panel"; yeni="$(panel_get OncekiDuzen "")"
@@ -198,7 +218,7 @@ panel_command() {
         x="$(awk -v a="$eka" -v b="$ka" 'BEGIN { o["ince"]=.82; o["normal"]=1; o["kalin"]=1.22; print o[b]/o[a] }')"
         plasma_js "var A = { yuzen: $yu, gizle: '$gi', oran: $x };
 $(cat "$STATE/panel-options.js")" >/dev/null || { say "Plasma did not answer." "Plasma yanıt vermedi."; return 1; }
-        touch "$STATE/panel-degisti"; say "Panel options changed." "Panel ayarları değişti."
+        touch "$STATE/panel-degisti"; sleep .5; panel_tidy "$d"; say "Panel options changed." "Panel ayarları değişti."
     fi
     [ -n "$sec" ] && kw --file yaprakrc --group Panel --key YuzenSecildi 1
     kw --file yaprakrc --group Panel --key Yuzen --type bool "$yu"; kw --file yaprakrc --group Panel --key Gizle "$gi"; kw --file yaprakrc --group Panel --key Kalinlik "$ka"
@@ -220,7 +240,7 @@ apply_wallpaper() { # color mode automatic?
 }
 
 # ---- parts: icons, cursor, font, wallpaper, motion --------------------------
-PARTS="simge imlec yazi duvar hareket"
+PARTS="simge karo gtk imlec yazi duvar hareket"
 part_on() { [ "$(kr --file yaprakrc --group Parcalar --key "$1" --default true)" = true ]; }
 backup_get() { # file key group... : the value from before Yaprak
     local d="$1" a="$2" g=() x v; shift 2; for x in "$@"; do g+=(--group "$x"); done
@@ -253,6 +273,71 @@ restore_wallpaper() { # the wallpaper from before Yaprak
     if [ -n "$k" ] && [ -e "${k%%#*}" ]; then case "$k" in *#day-night) set_wallpaper "file://$k" 1;; *) set_wallpaper "file://$k" 0;; esac
     else set_wallpaper "" 0; fi   # nothing recorded: leave it empty and Plasma shows its own default
     restore_key kscreenlockerrc Image Greeter Wallpaper org.kde.image General
+}
+
+# ---- icons of other applications on a leaf tile ------------------------------
+icons_changed() { # running applications look their icons up again
+    local d; for d in yaprak yaprak-gece; do [ -d "$DATA/icons/$d" ] && touch "$DATA/icons/$d"; done
+    in_session || return 0
+    dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged int32:0 2>/dev/null
+    kbuildsycoca6 --noincremental >/dev/null 2>&1   # the panel and the launcher only then ask for their icons again
+}
+tiles_run() { # [--all]
+    local n
+    [ -x "$LIB/yaprak-tiles" ] || { say "The tool that draws the tiles does not fit this system." "Yaprak zeminini çizen araç bu sisteme uymuyor."; return 1; }
+    n="$("$LIB/yaprak-tiles" "$DATA/icons/yaprak" "$STATE/karolar" "$@" 2>/dev/null)" || return 1
+    [ "${n#* }" = "0 0" ] || icons_changed
+    say "Icons of other applications on a leaf: ${n%% *}" "Yaprağa oturan diğer uygulama simgesi: ${n%% *}"
+}
+tiles_clear() {
+    local n z p=()
+    [ -f "$STATE/karolar" ] || return 0
+    while IFS=$'\t' read -r n _; do
+        [[ -z "$n" || "$n" == */* || "$n" == *..* ]] && continue
+        for z in 22 32 48 64 96 128 256; do p+=("${DATA:?}/icons/yaprak/tiles/$z/${n:?}.png"); done
+    done < "$STATE/karolar"
+    [ ${#p[@]} -gt 0 ] && printf '%s\0' "${p[@]}" | xargs -0 rm -f --
+    unlink "$STATE/karolar"; icons_changed
+}
+# A new application gets its tile by itself: systemd watches the folders where applications are installed
+tiles_watch() { # on|off
+    local d="$CONF/systemd/user"
+    if [ "$1" = on ]; then
+        [ -x "$LIB/yaprak-tiles" ] && [ -f "$STATE/yaprak-tiles.path" ] || return 0
+        mkdir -p "$d"; cp "$STATE/yaprak-tiles.path" "$STATE/yaprak-tiles.service" "$d/"
+        systemctl --user daemon-reload 2>/dev/null && systemctl --user enable --now yaprak-tiles.path >/dev/null 2>&1
+    elif [ -f "$d/yaprak-tiles.path" ]; then
+        systemctl --user disable --now yaprak-tiles.path >/dev/null 2>&1
+        unlink "$d/yaprak-tiles.path"; unlink "$d/yaprak-tiles.service" 2>/dev/null
+        [ -L "$d/default.target.wants/yaprak-tiles.path" ] && unlink "$d/default.target.wants/yaprak-tiles.path"
+        rmdir "$d/default.target.wants" "$d" "$CONF/systemd" 2>/dev/null; systemctl --user daemon-reload 2>/dev/null
+    fi
+    return 0
+}
+
+# ---- shapes in GTK applications ------------------------------------------------
+# KDE keeps the colors in gtk.css up to date; one more import line on top adds the shapes. Your own rules stay stronger.
+gtk_set() { # on|off
+    local v d t
+    for v in 3.0 4.0; do
+        d="$CONF/gtk-$v"
+        if [ "$1" = on ]; then
+            [ -f "$STATE/gtk-$v.css" ] || continue
+            mkdir -p "$d"; cp "$STATE/gtk-$v.css" "$d/yaprak.css"
+            grep -qF "yaprak.css" "$d/gtk.css" 2>/dev/null && continue
+            t="$(cat "$d/gtk.css" 2>/dev/null)"; printf '%s\n' "@import 'yaprak.css';" ${t:+"$t"} > "$d/gtk.css"
+        else
+            [ -f "$d/yaprak.css" ] && unlink "$d/yaprak.css"
+            grep -qF "yaprak.css" "$d/gtk.css" 2>/dev/null || continue
+            t="$(grep -vF "yaprak.css" "$d/gtk.css")"
+            if [ -n "$t" ]; then printf '%s\n' "$t" > "$d/gtk.css"; else unlink "$d/gtk.css"; fi
+        fi
+    done
+}
+extras() { # tiles and GTK shapes according to the switches; used after installing and updating
+    if part_on karo && [ -x "$LIB/yaprak-tiles" ]; then tiles_run; tiles_watch on; fi
+    if part_on gtk; then gtk_set on; fi
+    return 0
 }
 
 apply_theme() { # color mode
@@ -331,6 +416,8 @@ rescue() {
 }
 finish_removal() {
     local k
+    tiles_watch off; tiles_clear; gtk_set off
+    [ -f "$LIB/yaprak-tiles" ] && unlink "$LIB/yaprak-tiles"
     [ -f "$STATE/dosyalar" ] && delete_files
     fc-cache -f >/dev/null 2>&1; in_session && kbuildsycoca6 >/dev/null 2>&1
     for k in dosyalar klasorler onceki-tema panel-degisti "son-panel/$PA" son-panel/plasmashellrc; do [ -f "$STATE/$k" ] && unlink "$STATE/$k"; done
@@ -397,6 +484,9 @@ Bütün ayarlar Sistem Ayarları > Görünüş ve Biçem > Yaprak sayfasında da
   yaprak panel eski            Yaprak'tan önceki panelini geri getirir
 
   yaprak PARÇA aç | kapat      parçalar: simge, imleç, yazı, duvar, hareket
+      karo                     diğer uygulamaların simgelerini yaprağa oturtur
+      gtk                      GIMP, Inkscape gibi GTK uygulamalarına yaprak biçimi verir
+  yaprak rapor                 sorun bildirirken eklenecek bilgileri yazar
   yaprak kaldır                temayı siler, eski ayarları geri getirir
 
 Renkler: $c
@@ -420,13 +510,16 @@ Everything is also in System Settings > Appearance & Style > Yaprak.
   yaprak panel original        bring back the panel you had before Yaprak
 
   yaprak PART on | off         parts: icons, cursor, font, wallpaper, motion
+      tiles                    seat the icons of other applications on a leaf
+      gtk                      leaf shapes in GTK applications such as GIMP and Inkscape
+  yaprak report                print the details that help in a bug report
   yaprak remove                remove the theme and restore your old settings
 
 Colors: $c
 Y
     fi
 }
-part_name() { case "$1" in simge) say icons simge;; imlec) say cursor imleç;; yazi) say font yazı;; duvar) say wallpaper duvar;; hareket) say motion hareket;; esac; }
+part_name() { case "$1" in simge) say icons simge;; karo) say tiles karo;; gtk) echo gtk;; imlec) say cursor imleç;; yazi) say font yazı;; duvar) say wallpaper duvar;; hareket) say motion hareket;; esac; }
 status() {
     local k a=""
     [ "$(kr --file kdeglobals --group KDE --key AutomaticLookAndFeel)" = true ] && a="$(say " (automatic)" " (otomatik)")"
@@ -438,6 +531,24 @@ set_part() { # part ac|kapat
     local v=true; [ "$2" = kapat ] && v=false
     [ "$1" = duvar ] && [ $v = false ] && part_on duvar && [ -d "$STATE/yedek" ] && restore_wallpaper
     kw --file yaprakrc --group Parcalar --key "$1" --type bool $v
+}
+
+# What a bug report needs. No names, no file paths, no window titles.
+report() {
+    local k so="$LIB/qt6/plugins/plasma/kcms/systemsettings/kcm_yaprak.so"
+    echo "Yaprak:   $(cat "$STATE/surum" 2>/dev/null || echo "?")"
+    echo "System:   $(. /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-?}"), $(uname -m)"
+    echo "Plasma:   $(plasmashell --version 2>/dev/null | tr -dc '0-9.'), Qt $(qtpaths6 --qt-version 2>/dev/null || qtpaths-qt6 --qt-version 2>/dev/null || echo "?"), ${XDG_SESSION_TYPE:-?}"
+    echo "Style:    $(kr --file kdeglobals --group KDE --key widgetStyle)/$(kr --file kdeglobals --group KDE --key unionStyle), icons $(kr --file kdeglobals --group Icons --key Theme), desktop $(kr --file plasmarc --group Theme --key name), frames $(kr --file kwinrc --group org.kde.kdecoration2 --key theme)"
+    echo "Theme:    $(kr --file kdeglobals --group KDE --key LookAndFeelPackage), automatic $(kr --file kdeglobals --group KDE --key AutomaticLookAndFeel --default false)"
+    echo "Page:     $([ -f "$so" ] && { ldd "$so" 2>&1 | grep -q "not found" && echo "does not fit this system" || echo ok; } || echo missing)"
+    echo "Parts:    $(for k in $PARTS; do printf '%s=%s ' "$(TR=""; part_name "$k")" "$(part_on "$k" && echo on || echo off)"; done)"
+    echo "Tiles:    $([ -f "$STATE/karolar" ] && wc -l < "$STATE/karolar" || echo 0), watching $(systemctl --user is-active yaprak-tiles.path 2>/dev/null || true)"
+    echo "Layout:   $(TR=""; layout_name "$(panel_get Duzen "")") floating=$(panel_get Yuzen "") hiding=$(panel_get Gizle "") thickness=$(panel_get Kalinlik "")"
+    in_session || return 0
+    plasma_js 'for (let i = 0; i < screenCount; i++) { const g = screenGeometry(i); print("Screen " + i + ": " + g.width + "x" + g.height + "\n"); }
+        for (const p of panels()) print("Panel:    screen " + p.screen + ", " + p.location + ", " + p.lengthMode + ", length " + p.length + " (" + p.minimumLength + "-" + p.maximumLength + "), thickness " + p.height + (p.floating ? ", floating" : "") + ": " + p.widgets().map(w => { let x = w.type.replace("org.kde.plasma.", ""); if (/spacer/.test(x)) { w.currentConfigGroup = ["General"]; x += "(" + (String(w.readConfig("expanding", true)) === "false" ? w.readConfig("length", 0) : "flexible") + ")"; } return x; }).join(" ") + "\n");'
+    kscreen-doctor -o 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | grep -E "^[[:space:]]*Scale" | sed 's/^[[:space:]]*/Display /'
 }
 
 S="$(current_theme)"; SR="${S%% *}"; SM="${S##* }"; [ -z "$SR" ] && SR=turkuaz; [ -z "$SM" ] && SM=gunduz
@@ -454,6 +565,18 @@ while [ $# -gt 0 ]; do
             case "$b" in kapat) OTO=false; shift;; ac) shift;; esac;;
         simge|imlec|yazi|duvar|hareket)
             b="$(word "${2:-}")"; case "$b" in ac|kapat) set_part "$a" "$b"; shift;; *) say "Usage: yaprak $(part_name "$a") on | off" "Kullanım: yaprak $(part_name "$a") aç | kapat"; exit 1;; esac;;
+        karo|gtk)   # these two need no other part of the theme to be applied again
+            b="$(word "${2:-}")"
+            case "$a $b" in
+                "karo ac") set_part karo ac; tiles_run && tiles_watch on; exit $?;;
+                "karo kapat") set_part karo kapat; tiles_watch off; tiles_clear; say "Other applications show their own icons again." "Diğer uygulamalar yeniden kendi simgelerini gösteriyor."; exit 0;;
+                "karo yenile") part_on karo && tiles_run; exit 0;;
+                "gtk ac") set_part gtk ac; gtk_set on; say "GTK applications use Yaprak's shapes. Close and reopen the ones that are running." "GTK uygulamaları yaprak biçimini aldı. Açık olanları kapatıp yeniden aç."; exit 0;;
+                "gtk kapat") set_part gtk kapat; gtk_set off; say "GTK applications look as before. Close and reopen the ones that are running." "GTK uygulamaları eski haline döndü. Açık olanları kapatıp yeniden aç."; exit 0;;
+                *) say "Usage: yaprak $(part_name "$a") on | off" "Kullanım: yaprak $(part_name "$a") aç | kapat"; exit 1;;
+            esac;;
+        rapor) report; exit 0;;
+        --extras) extras; exit 0;;   # used by install.sh
         --yenile) ;;   # used by install.sh: apply the same color again
         -h|--help|yardim) usage; exit 0;;
         *) case " $COLORS " in *" $a "*) R="$a";; *) say "Unknown option: $1" "Tanımadım: $1"; echo; usage; exit 1;; esac;;

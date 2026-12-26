@@ -87,6 +87,9 @@ done
 unlink "$BEFORE"
 install -m 755 bin/yaprak "$HOME/.local/bin/yaprak"
 
+# The tool that seats other applications' icons on a leaf
+if [ -f "plugin/$(uname -m)/yaprak-tiles" ] && ! ldd "plugin/$(uname -m)/yaprak-tiles" 2>&1 | grep -q "not found"; then install -Dm 755 "plugin/$(uname -m)/yaprak-tiles" "$HOME/.local/lib/yaprak/yaprak-tiles"; fi
+
 # The System Settings page is a small plugin. It is loaded only when that page is opened, never while you log in.
 PAGE=""; SO="plugin/$(uname -m)/kcm_yaprak.so"
 if [ -f "$SO" ]; then
@@ -107,8 +110,10 @@ if [ -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
 fi
 Y="$HOME/.local/bin/yaprak"
 if [ ${#ARG[@]} -eq 0 ]; then ARG=(--refresh); fi
+"$Y" --extras
 "$Y" "${ARG[@]}" || fail "The theme could not be applied." "Tema uygulanamadı."
-if [ "$PANEL" != none ]; then "$Y" panel "$PANEL" "${MOVE:---move}" </dev/null || say "The panel was not changed; you can try again later in System Settings." "Panel düzeni değişmedi; sonra Sistem Ayarları'ndan deneyebilirsin."; fi
+if [ "$PANEL" != none ]; then "$Y" panel "$PANEL" "${MOVE:---move}" </dev/null || say "The panel was not changed; you can try again later in System Settings." "Panel düzeni değişmedi; sonra Sistem Ayarları'ndan deneyebilirsin."
+elif [ -n "$UPDATE" ]; then "$Y" panel --fix </dev/null; fi   # layouts of earlier versions could overlap
 echo
 say "Done. Log out and back in once so that running applications change too." "Kurulum bitti. Açık uygulamalar da değişsin diye oturumu bir kez kapatıp aç."
 [ -n "$PAGE" ] && say "All settings: System Settings > Appearance & Style > Yaprak (\"Yaprak Settings\" in the launcher)" "Bütün ayarlar: Sistem Ayarları > Görünüş ve Biçem > Yaprak (menüde \"Yaprak Ayarları\")"

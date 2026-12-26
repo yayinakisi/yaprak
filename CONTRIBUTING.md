@@ -4,7 +4,7 @@ The repository contains only sources. `dist/` and `release/` are generated and n
 
 ```bash
 ./build.sh            # release/yaprak-<version>.tar.gz
-./build.sh --no-kcm   # without compiling the System Settings page
+./build.sh --no-kcm   # without compiling the settings page and the icon tiles tool
 ```
 
 The packages needed on Fedora are listed at the top of `build.sh`.
@@ -17,6 +17,7 @@ The packages needed on Fedora are listed at the top of `build.sh`.
 | `theme/gen_css.py`, `union-yaprak/` | application style; `union-base/` is KDE's own and should not be edited |
 | `bin/yaprak`, `shell/` | command-line tool and the panel scripts Plasma runs |
 | `kcm/` | System Settings page (C++ and QML) |
+| `tiles/` | `yaprak-tiles`, which seats the icons of installed applications on a leaf (C++) |
 
 **A new color:** add a line to `FAMILY` in `theme/palette.py` and the id to `COLORS`, `color_name` and `word` in `bin/yaprak` and to the list in `install.sh`.
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3
+
+- The two panels of "Islands" and "Top and left" can no longer touch or overlap. A flexible spacer that moved along stretched one of them across the screen, and many pinned apps pushed the left panel into the top one. Now each panel has its own share and the task manager shrinks its entries when it runs out of room. Updating repairs panels made with an earlier version.
+- Icons of other applications (Chrome, GIMP, VS Code…) sit on a leaf like the rest. They are made on your computer from the icons you have installed, and new applications follow by themselves.
+- GTK applications such as GIMP and Inkscape get leaf shapes, not only the colors.
+- Switches on a selected row: on is filled, off is an outline, and they no longer stick to the edge of the row in System Settings.
+- The clock in the thin top bar has a calmer size.
+- `yaprak report` prints the details that help in a bug report.
+
 ## 1.2
 
 First public release.

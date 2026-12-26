@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Muse
+# SPDX-License-Identifier: GPL-2.0-or-later
+[Unit]
+Description=Yaprak: seat the icons of new applications on a leaf
+
+[Service]
+Type=oneshot
+# wait until the package manager has written everything
+ExecStartPre=/usr/bin/sleep 5
+ExecStart=%h/.local/bin/yaprak tiles refresh

@@ -60,7 +60,7 @@ void KCMYaprak::load()
         {QStringLiteral("geriAl"), QFileInfo::exists(ev + QStringLiteral("son-panel") + dosya)},
         {QStringLiteral("eskiPanel"), QFileInfo::exists(ev + QStringLiteral("yedek") + dosya)},
     };
-    for (const auto *p : {"simge", "imlec", "yazi", "duvar", "hareket"}) m_durum.insert(QLatin1String(p), parca.readEntry(p, true));
+    for (const auto *p : {"simge", "karo", "gtk", "imlec", "yazi", "duvar", "hareket"}) m_durum.insert(QLatin1String(p), parca.readEntry(p, true));
     Q_EMIT durumDegisti();
 }
 

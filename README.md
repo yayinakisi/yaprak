@@ -14,11 +14,11 @@ Turquoise, Coral, Cherry, Moss, Cobalt, Violet, Brick, Ice, Rose, Graphite.
 
 ## Install
 
-Download `yaprak-1.2.tar.gz` from the [Releases page](../../releases), then:
+Download `yaprak-1.3.tar.gz` from the [Releases page](../../releases), then:
 
 ```bash
-tar xzf yaprak-1.2.tar.gz
-cd yaprak-1.2
+tar xzf yaprak-1.3.tar.gz
+cd yaprak-1.3
 ./install.sh
 ```
 
@@ -35,7 +35,7 @@ The installer asks for a color, day or night, and a panel layout. The default is
 - color, and day, night or automatic (switches at sunset)
 - seven panel layouts: left, right, bottom, top, top and bottom, top and left, islands
 - floating, hiding and thickness of the panel
-- icons, cursor, font, wallpaper and window motion can each be switched off
+- icons, icons of other applications, GTK shapes, cursor, font, wallpaper and window motion can each be switched off
 - undo the last panel change, go back to the panel you had before Yaprak, or remove everything
 
 ![Four of the panel layouts](docs/panels.jpg)
@@ -51,7 +51,8 @@ yaprak auto on
 yaprak panel top-bottom       # left right bottom top top-bottom top-left islands
 yaprak panel --floating --hide=dodge --thin
 yaprak panel undo
-yaprak icons off              # icons cursor font wallpaper motion
+yaprak icons off              # icons tiles gtk cursor font wallpaper motion
+yaprak report                 # details for a bug report
 yaprak remove                 # remove the theme and restore your old settings
 ```
 
@@ -62,10 +63,11 @@ yaprak remove                 # remove the theme and restore your old settings
 | Panel, launcher, notifications, tooltips, desktop widgets | complete |
 | Application controls (Qt Widgets and Qt Quick, through KDE's Union) | complete |
 | Window frames, Alt+Tab, window open and close motion | complete |
-| Icons | folders, KDE applications, settings, file types, tray and common actions; the rest comes from Breeze |
+| Icons | folders, KDE applications, settings, file types, tray and common actions; other actions come from Breeze |
+| Icons of other applications (Chrome, GIMP, VS Code, Telegram…) | seated on a leaf, made on your computer from the icons you have installed; new applications follow within seconds |
 | Cursor, wallpaper, splash screen, Konsole, Kate, font | complete |
 | Lock and logout screens | colors, icons and wallpaper; the layout is Plasma's |
-| GTK applications | colors |
+| GTK applications (GIMP, Inkscape, GNOME applications) | colors, and leaf shapes for buttons, tabs, switches, check boxes and menus |
 | Applications that draw their own interface (Firefox, Chrome, Discord…) | window frame only, where they do not draw their own title bar |
 | Login screen | not changed |
 
@@ -76,13 +78,16 @@ Plasma themes can run code, so you should look before you install one. This is w
 - It writes only below `~/.local` and `~/.config`. `sudo` is used for one thing: installing `plasma-union` and `aurorae` from Fedora's repository when they are missing.
 - Your old settings are copied to `~/.local/share/yaprak/yedek` before anything changes. `yaprak remove` restores them and deletes only files that the installer put there.
 - If a layout change is interrupted, the previous panel configuration is put back and the panel is started again.
-- The only compiled part is the System Settings page (`kcm_yaprak.so`). Its source is in [`kcm/`](kcm), it is loaded only when you open that page, and you can compile it yourself with `kcm/build-local.sh`.
+- There are two compiled parts, and the source of both is here. The System Settings page (`kcm_yaprak.so`, [`kcm/`](kcm)) is loaded only when you open that page. `yaprak-tiles` ([`tiles/`](tiles)) reads the icons of your installed applications and writes leaf versions into the theme folder; it does not change the originals and does not use the network. You can compile both yourself with `kcm/build-local.sh`.
+- A small systemd unit of your user (`yaprak-tiles.path`) notices newly installed applications. `yaprak tiles off` removes it together with the tiles.
+- For GTK applications one import line is added to `gtk.css` in `~/.config/gtk-3.0` and `gtk-4.0`. Your own rules there stay. `yaprak gtk off` takes it out again.
 - The whole archive can be built from this repository with `./build.sh`.
 
 **If something goes wrong:** press `Ctrl+Alt+F3`, log in, run `~/.local/bin/yaprak remove`, go back with `Ctrl+Alt+F1` or `F2` and log in again.
 
 ## Known limits
 
+- An application whose menu entry names its icon by a full file path (some AppImages do) keeps its own icon.
 - Tested on Fedora 45 with Plasma 6.8.4. Other distributions have not been tested yet.
 - Union is young. If an application looks wrong, choose Breeze in System Settings > Application Style; colors and everything else stay.
 - KDE applications from Flatpak may not contain Union. They use the Breeze style with Yaprak's colors.

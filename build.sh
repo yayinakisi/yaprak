@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 #   ./build.sh            theme + System Settings page + archive
-#   ./build.sh --no-kcm   without compiling the System Settings page
+#   ./build.sh --no-kcm   without compiling the System Settings page and the icon tiles tool
 #
 # Fedora: sudo dnf install python3-numpy python3-opencv python3-pillow python3-cairocffi python3-cairosvg \
 #                          python3-fonttools xcursorgen gettext cmake gcc-c++ extra-cmake-modules \
@@ -16,11 +16,13 @@ rm -rf dist "${OUT:?}"; mkdir -p dist/share release
 
 echo "== theme"
 ( cd theme
-  python3 gen_css.py; python3 build.py; python3 gen_icons.py; python3 gen_cursors.py; python3 gen_wall.py; python3 gen_lnf.py; python3 gen_kcm.py )
+  python3 gen_css.py; python3 build.py; python3 gen_icons.py; python3 gen_cursors.py; python3 gen_wall.py; python3 gen_lnf.py; python3 gen_kcm.py; python3 gen_gtk.py )
 rm -rf cursors-tmp
 mkdir -p dist/share/fonts/yaprak dist/share/yaprak dist/share/applications dist/share/icons/hicolor/scalable/apps
 cp theme/fonts/* dist/share/fonts/yaprak/
-cp shell/panel.js shell/panel-options.js dist/share/yaprak/
+cp shell/panel.js shell/panel-options.js shell/panel-tidy.js dist/share/yaprak/
+cp tiles/yaprak-tiles.path tiles/yaprak-tiles.service dist/share/yaprak/
+printf '%s\n' "$VERSION" > dist/share/yaprak/surum
 cp shell/yaprak-ayarlari.desktop dist/share/applications/
 cp dist/share/icons/yaprak/preferences/yaprak-ayarlari.svg dist/share/icons/hicolor/scalable/apps/
 
@@ -30,6 +32,12 @@ if [ "${1:-}" != --no-kcm ]; then
     cmake -S kcm -B "$B" -DCMAKE_BUILD_TYPE=Release > "$B/log" 2>&1 || { cat "$B/log"; exit 1; }
     cmake --build "$B"
     install -Dm755 -s "$(find "$B" -name kcm_yaprak.so | head -1)" "dist/plugin/$(uname -m)/kcm_yaprak.so"
+    rm -rf "${B:?}"
+    echo "== icon tiles tool"
+    B="$(mktemp -d)"
+    cmake -S tiles -B "$B" -DCMAKE_BUILD_TYPE=Release > "$B/log" 2>&1 || { cat "$B/log"; exit 1; }
+    cmake --build "$B"
+    install -Dm755 -s "$B/yaprak-tiles" "dist/plugin/$(uname -m)/yaprak-tiles"
     rm -rf "${B:?}"
 fi
 for po in kcm/po/*.po; do

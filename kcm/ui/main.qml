@@ -153,8 +153,8 @@ KCM.SimpleKCM {
         GridLayout {
             columns: 1; rowSpacing: 0
             Repeater {
-                model: [{ id: "simge", ad: i18n("Icons") }, { id: "imlec", ad: i18n("Mouse cursor") }, { id: "yazi", ad: i18n("Font") }, { id: "duvar", ad: i18n("Wallpaper and lock screen picture") }, { id: "hareket", ad: i18n("Window open and close motion") }]
-                QQC2.Switch { required property var modelData; text: modelData.ad; checked: sayfa.d[modelData.id] ?? true; onToggled: sayfa.uygula(modelData.id, checked ? "ac" : "kapat") }
+                model: [{ id: "simge", ad: i18n("Icons") }, { id: "karo", ad: i18n("Icons of other applications: seat them on a leaf") }, { id: "gtk", ad: i18n("Shapes in GTK applications such as GIMP and Inkscape") }, { id: "imlec", ad: i18n("Mouse cursor") }, { id: "yazi", ad: i18n("Font") }, { id: "duvar", ad: i18n("Wallpaper and lock screen picture") }, { id: "hareket", ad: i18n("Window open and close motion") }]
+                QQC2.Switch { required property var modelData; text: modelData.ad; checked: sayfa.d[modelData.id] ?? true; enabled: modelData.id !== "karo" || (sayfa.d.simge ?? true); onToggled: sayfa.uygula(modelData.id, checked ? "ac" : "kapat") }
             }
         }
 
