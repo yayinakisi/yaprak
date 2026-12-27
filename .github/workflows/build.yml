@@ -19,7 +19,7 @@ jobs:
           dnf -y --disablerepo='*updates*' --disablerepo='*openh264*' --setopt=install_weak_deps=False
           install --allowerasing git tar gzip gh
           python3-numpy python3-opencv python3-pillow python3-cairocffi python3-cairosvg python3-fonttools
-          xcursorgen gettext cmake gcc-c++ extra-cmake-modules
+          xcursorgen vorbis-tools gettext cmake gcc-c++ extra-cmake-modules
           kf6-kcmutils-devel kf6-kcoreaddons-devel kf6-kconfig-devel kf6-ki18n-devel
       - uses: actions/checkout@v7
       - run: ./build.sh

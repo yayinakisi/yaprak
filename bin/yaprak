@@ -16,7 +16,7 @@ COLORS="turkuaz mercan visne yosun kobalt menekse kiremit buz gul grafit"
 # ---- language ---------------------------------------------------------------
 TR=""; for v in "${LC_ALL:-}" "${LANGUAGE:-}" "${LC_MESSAGES:-}" "${LANG:-}"; do [ -n "$v" ] && { case "$v" in tr*) TR=1;; esac; break; }; done
 say() { if [ -n "$TR" ]; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }   # English, Turkish
-color_name() { case "$1" in turkuaz) say Turquoise Turkuaz;; mercan) say Coral Mercan;; visne) say Cherry Vişne;; yosun) say Moss Yosun;; kobalt) say Cobalt Kobalt;; menekse) say Violet Menekşe;; kiremit) say Brick Kiremit;; buz) say Ice Buz;; gul) say Rose Gül;; grafit) say Graphite Grafit;; gunduz) say Day Gündüz;; gece) say Night Gece;; esac; }
+color_name() { case "$1" in turkuaz) say Turquoise Turkuaz;; mercan) say Coral Mercan;; visne) say Cherry Vişne;; yosun) say Moss Yosun;; kobalt) say Cobalt Kobalt;; menekse) say Violet Menekşe;; kiremit) say Brick Kiremit;; buz) say Ice Buz;; gul) say Rose Gül;; grafit) say Graphite Grafit;; ozel*) say "Your Color" "Kendi Rengin";; gunduz) say Day Gündüz;; gece) say Night Gece;; esac; }
 plain() { printf '%s' "$1" | sed 's/İ/i/g;s/Ş/s/g;s/Ğ/g/g;s/Ü/u/g;s/Ö/o/g;s/Ç/c/g;s/ş/s/g;s/ı/i/g;s/ğ/g/g;s/ü/u/g;s/ö/o/g;s/ç/c/g' | LC_ALL=C tr 'A-Z' 'a-z'; }
 # Every word is accepted in English and in Turkish, with or without Turkish letters
 word() {
@@ -28,7 +28,8 @@ word() {
         --fix) x=--duzelt;; --move) x=--tasi;; --fresh) x=--yeni;; --floating) x=--yuzen;; --attached) x=--bitisik;; --thin) x=--ince;; --thick) x=--kalin;;
         --hide=never) x=--gizle=hayir;; --hide=dodge) x=--gizle=cekil;; --hide=auto) x=--gizle=gizlen;;
         undo) x=geri-al;; original) x=eski;; icons) x=simge;; cursor) x=imlec;; font) x=yazi;; wallpaper) x=duvar;; motion) x=hareket;;
-        tiles|karolar) x=karo;; refresh) x=yenile;; report) x=rapor;;
+        tiles|karolar) x=karo;; refresh) x=yenile;; report) x=rapor;; launcher) x=menu;; widgets|parcalar) x=parca;; sound|sounds|sesler) x=ses;; editors|editorler) x=editor;;
+        color|colour) x=renk;; own|custom|kendi|"kendi rengin") x=ozel;;
         remove|uninstall) x=kaldir;; --refresh) x=--yenile;; help) x=yardim;;
     esac
     printf '%s' "$x"
@@ -90,6 +91,34 @@ on_exit() {
 }
 trap on_exit EXIT; trap 'exit 1' INT TERM HUP
 
+# ---- Yaprak's own launcher -----------------------------------------------------
+# It takes the place of KDE's launcher in the panel file: same widget id, so favorites, icon and position stay.
+# Which launcher was there before is remembered per widget. Plasma must not be running while the file changes.
+menu_files() { # on|off
+    local f="$CONF/$PA" t="$STATE/menu-eski"
+    [ -f "$f" ] || return 0
+    [ "$1" = on ] && [ ! -f "$DATA/plasma/plasmoids/org.yaprak.menu/metadata.json" ] && return 0
+    touch "$t"
+    awk -v on="$1" -v t="$t" '
+        BEGIN { while ((getline l < t) > 0) { split(l, a, " "); old[a[1]] = a[2] } }
+        /^\[/ { id=""; if (match($0, /^\[Containments\]\[[0-9]+\]\[Applets\]\[[0-9]+\]$/)) { id=$0; sub(/^.*\[/, "", id); sub(/\]$/, "", id) } }
+        id != "" && on == "on" && /^plugin=org\.kde\.plasma\.(kickoff|kicker|kickerdash)$/ { old[id] = substr($0, 8); now[id] = 1; $0 = "plugin=org.yaprak.menu" }
+        id != "" && on == "off" && /^plugin=org\.yaprak\.menu$/ { $0 = "plugin=" ((id in old) ? old[id] : "org.kde.plasma.kickoff"); now[id] = 1 }
+        /^\[/ { conf = 0; if (match($0, /^\[Containments\]\[[0-9]+\]\[Applets\]\[[0-9]+\]\[Configuration\]$/)) { k=$0; sub(/^.*\[Applets\]\[/, "", k); sub(/\].*$/, "", k); conf = (k in now) } }
+        conf && /^popup(Width|Height)=/ { next }   # each launcher has its own size
+        { print }
+        END { printf "" > t; for (i in old) print i, old[i] > t }' "$f" > "$f.yaprak-tmp" && [ -s "$f.yaprak-tmp" ] && mv "$f.yaprak-tmp" "$f"
+    [ "$1" = on ] || unlink "$t"
+}
+menu_present() { grep -qE "^plugin=org\.($([ "$1" = on ] && echo "kde\.plasma\.(kickoff|kicker|kickerdash)" || echo "yaprak\.menu"))\$" "$CONF/$PA" 2>/dev/null; }
+menu_set() { # on|off
+    menu_present "$1" || return 0
+    if in_session; then
+        shell_stop || { shell_running || shell_start; SHELL_DOWN=""; say "Plasma did not quit; the launcher was not changed." "Plasma kapanmadı, menü değişmedi."; return 1; }
+        menu_files "$1"; shell_start
+    else menu_files "$1"; fi
+}
+
 # ---- panel layout -----------------------------------------------------------
 layout_name() { case "$1" in sol) say Left Sol;; sag) say Right Sağ;; alt) say Bottom Alt;; ust) say Top Üst;; ust-alt) say "Top and bottom" "Üst ve alt";; ust-sol) say "Top and left" "Üst ve sol";; adalar) say Islands Adalar;; esac; }
 panel_get() { kr --file yaprakrc --group Panel --key "$1" --default "$2"; }
@@ -108,9 +137,10 @@ panel_strip() {
 panel_ids() { awk '/^\[/ { n=""; if ($0 ~ /^\[Containments\]\[[0-9]+\]$/) { n=$0; gsub(/^\[Containments\]\[|\]$/,"",n) } } n!="" && /^plugin=org\.kde\.panel$/ { print n }' "$1"; }
 
 panel_build() { # layout floating hiding thickness move(true/false)
-    local c a="" eski=() kume=() satir x y ayar="" duzen="$1"
+    local c a="" eski=() kume=() satir x y ayar="" duzen="$1" home=0
     in_session || { say "The panel layout can only change inside a running Plasma session." "Panel düzeni yalnızca açık bir Plasma oturumunda değişir."; return 1; }
     [ -f "$CONF/$PA" ] || { say "The panel configuration file was not found." "Panel ayar dosyası bulunamadı."; return 1; }
+    part_on parca && home="$(widgets_js home)"
     c="$(plasma_js "var A = { duzen: '$1', yuzen: $2, gizle: '$3', kalinlik: '$4', tasi: $5 };
 $(cat "$STATE/panel.js")")" || { say "Plasma did not answer; the panel was not changed." "Plasma yanıt vermedi, panel değişmedi."; return 1; }
     case "$c" in *"ERROR "*) say "The layout could not be built: ${c##*ERROR }" "Panel düzeni kurulamadı: ${c##*ERROR }"; return 1;; *"ORDER "*) ;; *) say "The layout could not be built: $c" "Panel düzeni kurulamadı: $c"; return 1;; esac
@@ -133,9 +163,12 @@ $(cat "$STATE/panel.js")")" || { say "Plasma did not answer; the panel was not c
     [ ${#eski[@]} -gt 0 ] && panel_strip "${eski[@]}"
     while read -r satir c; do [ -n "$satir" ] && kw --file "$CONF/$PA" --group Containments --group "$satir" --group General --key AppletOrder "$c"; done <<< "$a"
     while read -r satir c x y; do [ -n "$satir" ] && kw --file "$CONF/$PA" --group Containments --group "$satir" --group Applets --group "$c" --group Configuration --group General --key "$x" "$y"; done <<< "$ayar"
+    if part_on menu; then menu_files on; fi
     STAGE=""
     shell_start; touch "$STATE/panel-degisti"
     panel_tidy "$duzen"
+    [ "${home:-0}" -gt 0 ] && widgets_again
+    return 0
 }
 # Two panels that meet: the apps panel gets what the status panel leaves, minus a visible gap. Beyond that the task
 # manager shrinks its entries instead of sliding under the other panel. The status panel needs a moment to find its size.
@@ -153,10 +186,11 @@ $(cat "$STATE/panel-tidy.js")" | tr -dc 0-9a-z)"
 }
 # Put the panels of a snapshot back. Desktop widgets and wallpaper are left alone.
 panel_restore() { # folder
-    local y="$1" n k
+    local y="$1" n k home=0
     [ -f "$y/$PA" ] || { say "There is no panel backup to go back to." "Geri dönülecek panel yedeği yok."; return 1; }
     in_session || return 1
     n="$(panel_ids "$y/$PA" | tr '\n' ' ')"; [ -n "$n" ] || { say "The backup contains no panel." "Yedekte panel yok."; return 1; }
+    part_on parca && home="$(widgets_js home)"
     shell_stop || { shell_running || shell_start; SHELL_DOWN=""; say "Plasma did not quit; the panel was not changed." "Plasma kapanmadı, panel değişmedi."; return 1; }
     cp -p "$CONF/$PA" "$CONF/$PA.yaprak-prev"
     panel_strip $(panel_ids "$CONF/$PA")
@@ -174,7 +208,10 @@ panel_restore() { # folder
         awk -v pl=" $n" 'FNR==NR { e[$1]=$2; next } /^\[/ { al=0; if (match($0,/^\[PlasmaViews\]\[Panel [0-9]+\]/)) { v=substr($0,21,RLENGTH-21); al=index(pl," " v " ")>0; if (al) { print ""; print "[PlasmaViews][Panel " ((v in e)?e[v]:v) "]" substr($0,RLENGTH+1) } } next } al && NF' "$STATE/numaralar" "$y/plasmashellrc" >> "$CONF/plasmashellrc"
     fi
     unlink "$STATE/numaralar"; unlink "$CONF/$PA.yaprak-prev"
+    if [ "${2:-}" != old ] && part_on menu; then menu_files on; else menu_files off; fi
     shell_start
+    [ "${home:-0}" -gt 0 ] && widgets_again
+    return 0
 }
 panel_command() {
     local d yu gi ka ta="" x yeni="" fark="" eka sec
@@ -196,7 +233,7 @@ panel_command() {
                 kw --file yaprakrc --group Panel --key OncekiDuzen "$d"; kw --file yaprakrc --group Panel --key Duzen "$yeni"
                 say "The last panel change was undone." "Son panel değişikliği geri alındı."; return;;
             eski) panel_snapshot "$STATE/son-panel"; kw --file yaprakrc --group Panel --key OncekiDuzen "$d"
-                panel_restore "$STATE/yedek" && { kw --file yaprakrc --group Panel --key Duzen eski; say "Your panel from before Yaprak is back." "Yaprak'tan önceki panelin geri geldi."; }; return;;
+                panel_restore "$STATE/yedek" old && { kw --file yaprakrc --group Panel --key Duzen eski; kw --file yaprakrc --group Parcalar --key menu --type bool false; say "Your panel from before Yaprak is back." "Yaprak'tan önceki panelin geri geldi."; }; return;;
             *) say "Unknown option: $x" "Tanımadım: $x"; say "Layouts: left right bottom top top-bottom top-left islands" "Düzenler: sol sağ alt üst üst-alt üst-sol adalar"; return 1;;
         esac
     done
@@ -240,8 +277,9 @@ apply_wallpaper() { # color mode automatic?
 }
 
 # ---- parts: icons, cursor, font, wallpaper, motion --------------------------
-PARTS="simge karo gtk imlec yazi duvar hareket"
-part_on() { [ "$(kr --file yaprakrc --group Parcalar --key "$1" --default true)" = true ]; }
+PARTS="simge karo gtk imlec yazi duvar hareket ses menu parca editor"
+# desktop widgets and editors are only touched when asked for
+part_on() { local v=true; case "$1" in parca|editor) v=false;; esac; [ "$(kr --file yaprakrc --group Parcalar --key "$1" --default $v)" = true ]; }
 backup_get() { # file key group... : the value from before Yaprak
     local d="$1" a="$2" g=() x v; shift 2; for x in "$@"; do g+=(--group "$x"); done
     v="$(kr --file "$STATE/yedek/$d" "${g[@]}" --key "$a" 2>/dev/null)"
@@ -263,6 +301,9 @@ write_parts() {
 }
 restore_wallpaper() { # the wallpaper from before Yaprak
     local k eski=""
+    restore_key kscreenlockerrc Image Greeter Wallpaper org.kde.image General
+    # a picture the user has chosen since then stays
+    k="$(plasma_js "print(desktops().map(d => { d.currentConfigGroup = ['Wallpaper', d.wallpaperPlugin, 'General']; return d.wallpaperPlugin + d.readConfig('Image'); }).join(' '));")" && [[ "$k" != *Yaprak-* ]] && return 0
     [ -f "$STATE/onceki-tema" ] && eski="$(cat "$STATE/onceki-tema")"
     case "$eski" in ""|org.yaprak.*) eski=org.kde.breeze.desktop;; esac
     k="$(sed -n 's/^Image=\(file:\/\/\)\{0,1\}//p' "$STATE/yedek/$PA" 2>/dev/null | head -1)"
@@ -272,7 +313,6 @@ restore_wallpaper() { # the wallpaper from before Yaprak
     fi
     if [ -n "$k" ] && [ -e "${k%%#*}" ]; then case "$k" in *#day-night) set_wallpaper "file://$k" 1;; *) set_wallpaper "file://$k" 0;; esac
     else set_wallpaper "" 0; fi   # nothing recorded: leave it empty and Plasma shows its own default
-    restore_key kscreenlockerrc Image Greeter Wallpaper org.kde.image General
 }
 
 # ---- icons of other applications on a leaf tile ------------------------------
@@ -334,9 +374,144 @@ gtk_set() { # on|off
         fi
     done
 }
-extras() { # tiles and GTK shapes according to the switches; used after installing and updating
+
+# ---- sounds ----------------------------------------------------------------------
+sound_set() { # on|off
+    if [ "$1" = on ]; then [ -f "$DATA/sounds/yaprak/index.theme" ] && kw --file kdeglobals --group Sounds --key Theme --notify yaprak
+    elif [ "$(kr --file kdeglobals --group Sounds --key Theme)" = yaprak ]; then restore_key kdeglobals Theme Sounds; fi
+    return 0
+}
+
+# ---- desktop widgets ---------------------------------------------------------------
+widgets_js() { # on|off|gone|home
+    in_session && [ -f "$STATE/widgets.js" ] || return 1
+    plasma_js "var DO = '$1';
+$(cat "$STATE/widgets.js")" | sed -n 's/.*COUNT //p'
+}
+widgets_again() { # after a new panel layout: back to the corner they had
+    local k
+    sleep 1; k="$(plasma_js "var DO = 'take';
+$(cat "$STATE/widgets.js")" | sed -n 's/.*KEEP \({.*}\).*/\1/p')"; [ -n "$k" ] || return 0
+    sleep 1; plasma_js "var DO = 'put', KEEP = $k;
+$(cat "$STATE/widgets.js")" >/dev/null
+}
+widgets_set() { [ -n "$(widgets_js "$1")" ]; } # on|off
+
+# ---- VS Code, Cursor and their relatives ---------------------------------------------
+# command | settings folder | name the editor gives itself | folder with its extensions
+EDITORS="code|$CONF/Code|Visual-Studio-Code|$HOME/.vscode/extensions
+code-insiders|$CONF/Code - Insiders|Visual-Studio-Code-Insiders|$HOME/.vscode-insiders/extensions
+codium|$CONF/VSCodium|VSCodium|$HOME/.vscode-oss/extensions
+code-oss|$CONF/Code - OSS|Code-OSS|$HOME/.vscode-oss/extensions
+cursor|$CONF/Cursor|Cursor|$HOME/.cursor/extensions
+windsurf|$CONF/Windsurf|Windsurf|$HOME/.codeium/windsurf/extensions
+flatpak:com.visualstudio.code|$HOME/.var/app/com.visualstudio.code/config/Code|Visual-Studio-Code|$HOME/.var/app/com.visualstudio.code/data/vscode/extensions
+flatpak:com.vscodium.codium|$HOME/.var/app/com.vscodium.codium/config/VSCodium|VSCodium|$HOME/.var/app/com.vscodium.codium/data/codium/extensions"
+editors_found() { # the lines of EDITORS that exist on this computer
+    local c r
+    while IFS='|' read -r c r; do
+        case "$c" in flatpak:*) flatpak info "${c#flatpak:}" >/dev/null 2>&1 && echo "$c|$r";; *) command -v "$c" >/dev/null 2>&1 && echo "$c|$r";; esac
+    done <<< "$EDITORS"
+}
+editor_run() { local c="$1"; shift; case "$c" in flatpak:*) timeout 90 flatpak run "${c#flatpak:}" "$@";; *) timeout 90 "$c" "$@";; esac </dev/null >/dev/null 2>&1; }
+editor_set() { # on|off
+    local c k n x f o t v="$STATE/editor/yaprak.vsix" found=""
+    while IFS='|' read -r c k n x; do
+        [ -n "$c" ] || continue
+        if [ "$1" = on ]; then
+            [ -f "$v" ] || return 1
+            if editor_run "$c" --install-extension "$v" --force; then found=1; say "Theme installed in: ${n//-/ }" "Tema kuruldu: ${n//-/ }"; else say "The theme could not be installed in: ${n//-/ }" "Tema kurulamadı: ${n//-/ }"; fi
+        else
+            [ -n "$(compgen -G "$x/muse.yaprak-*")" ] || continue
+            editor_run "$c" --uninstall-extension muse.yaprak
+            # the theme that was chosen before; only our own value is ever replaced
+            f="$k/User/settings.json"; o="$(cat "$STATE/editor/onceki-$n" 2>/dev/null)"
+            if grep -qE '"workbench\.colorTheme"[[:space:]]*:[[:space:]]*"Yaprak ' "$f" 2>/dev/null; then
+                case "$o" in *[\"\\]*) o="";; esac; o="$(printf '%s' "$o" | sed 's/[&|]/\\&/g')"
+                if [ -n "$o" ]; then t="$(sed -E "s|(\"workbench\\.colorTheme\"[[:space:]]*:[[:space:]]*\")Yaprak [^\"]*\"|\\1$o\"|" "$f")"
+                else t="$(sed -zE 's/,?[[:space:]]*"workbench\.colorTheme"[[:space:]]*:[[:space:]]*"Yaprak [^"]*"([[:space:]]*\})/\1/; s/"workbench\.colorTheme"[[:space:]]*:[[:space:]]*"Yaprak [^"]*"[[:space:]]*,[[:space:]]*//' "$f")"; fi
+                [ -n "$t" ] && printf '%s\n' "$t" > "$f"
+            fi
+            [ -f "$STATE/editor/onceki-$n" ] && unlink "$STATE/editor/onceki-$n"; found=1
+        fi
+    done < <(editors_found)
+    if [ "$1" = on ]; then own_color_to_editors; [ -f "$STATE/editor/baslangic" ] || date +%s > "$STATE/editor/baslangic"
+    elif [ -f "$STATE/editor/baslangic" ]; then unlink "$STATE/editor/baslangic"; fi
+    [ -n "$found" ]
+}
+own_color_to_editors() { # the extension has room for one own color; editors read it when a window opens
+    local d m
+    [ -f "$STATE/editor/ozel-gece.json" ] || return 0
+    while IFS='|' read -r _ _ _ d; do
+        for d in "$d"/muse.yaprak-*/themes; do [ -d "$d" ] && for m in gece gunduz; do cp "$STATE/editor/ozel-$m.json" "$d/ozel-$m.json"; done; done
+    done <<< "$EDITORS"
+}
+telegram_file() { # Telegram has no command for this, so the file is put where it is easy to find
+    local d f="$STATE/telegram/${SR/ozelb/ozel}-$SM.tdesktop-theme"
+    [ -f "$f" ] || { say "There is no Telegram theme for this color." "Bu renk için Telegram teması yok."; return 1; }
+    d="$(xdg-user-dir DOWNLOAD 2>/dev/null)"; [ -d "$d" ] && [ "$d" != "$HOME" ] || d="$HOME"
+    cp "$f" "$d/Yaprak.tdesktop-theme" || return 1
+    say "Saved: $d/Yaprak.tdesktop-theme" "Kaydedildi: $d/Yaprak.tdesktop-theme"
+    say "In Telegram Desktop: Settings > Chat Settings > the three dots next to the themes > Create new theme > Import existing theme. Or send the file to your Saved Messages, click it and choose Apply." "Telegram Desktop'ta: dosyayı Kayıtlı Mesajlar'ına gönder, üstüne tıkla ve Uygula de."
+}
+
+# ---- your own color --------------------------------------------------------------------
+# `own.py` draws an eleventh color family. Every new color gets the other of two ids, because running programs keep
+# frames and icons of an id they already know.
+own_id() { sed -n 's/.*"id": *"\(ozelb\{0,1\}\)".*/\1/p' "$STATE/ozel.json" 2>/dev/null; }
+wallpaper_file() { # the picture that is on the desktop right now
+    local u f
+    u="$(plasma_js "const d = desktops().filter(x => x.screen >= 0)[0]; d.currentConfigGroup = ['Wallpaper', d.wallpaperPlugin, 'General']; print(d.readConfig('Image'));")" || return 1
+    u="${u%%#*}"; u="${u#file://}"; u="$(printf '%b' "${u//%/\\x}")"
+    if [ -d "$u" ]; then
+        f="$u/contents/images"; [ "${M:-$SM}" = gece ] && [ -d "$u/contents/images_dark" ] && f="$u/contents/images_dark"
+        u="$(find -L "$f" -maxdepth 1 -type f -printf '%s %p\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-)"
+    fi
+    [ -f "$u" ] && printf '%s' "$u"
+}
+own_make() { # #RRGGBB id with-wallpaper(1|"")
+    local t=-
+    command -v python3 >/dev/null || { say "Python 3 is needed for your own color (package: python3)." "Kendi rengin için Python 3 gerekiyor (paket: python3)."; return 1; }
+    [ -n "$3" ] && [ -x "$LIB/yaprak-tiles" ] && t="$LIB/yaprak-tiles"
+    [ -f "$STATE/ozel-dosyalar" ] && mv "$STATE/ozel-dosyalar" "$STATE/ozel-eski"
+    if ! python3 -I "$STATE/uret/own.py" "$1" "$DATA" "$STATE" "$2" "$t"; then
+        [ -f "$STATE/ozel-eski" ] && mv "$STATE/ozel-eski" "$STATE/ozel-dosyalar"
+        say "The color could not be made." "Renk üretilemedi."; return 1
+    fi
+}
+own_clean() { # list to delete, list to keep
+    [ -f "$1" ] || return 0
+    if [ -f "${2:-}" ]; then grep -Fxv -f "$2" "$1" > "$1.sil"; else cp "$1" "$1.sil"; fi
+    delete_files "$1.sil"; unlink "$1.sil"; unlink "$1"
+}
+own_color() { # what: "#RRGGBB", duvar (wallpaper) or a picture
+    local x="$1" hex="" wall=1 id=ozel h
+    if [ "$(word "$x")" = duvar ]; then
+        wall=""; x="$(wallpaper_file)" || { say "No picture was found on the desktop." "Masaüstünde bir resim bulunamadı."; return 1; }
+    fi
+    if [[ "$x" =~ ^#?([0-9A-Fa-f]{6})$ ]]; then hex="#${BASH_REMATCH[1]}"
+    elif [[ "$x" =~ ^#?([0-9A-Fa-f])([0-9A-Fa-f])([0-9A-Fa-f])$ ]]; then h="${BASH_REMATCH[1]}${BASH_REMATCH[1]}${BASH_REMATCH[2]}${BASH_REMATCH[2]}${BASH_REMATCH[3]}${BASH_REMATCH[3]}"; hex="#$h"
+    elif [ -f "$x" ]; then
+        [ -x "$LIB/yaprak-tiles" ] && hex="$("$LIB/yaprak-tiles" --pick "$x" 2>/dev/null)"
+        [[ "$hex" =~ ^#[0-9A-F]{6}$ ]] || { say "This picture could not be read." "Bu resim okunamadı."; return 1; }
+        say "Color of the picture: $hex" "Resmin rengi: $hex"
+    else say "Usage: yaprak color #3A7BD5 | wallpaper | picture.jpg" "Kullanım: yaprak renk #3A7BD5 | duvar | resim.jpg"; return 1; fi
+    [ "$(own_id)" = ozel ] && id=ozelb
+    own_make "$hex" "$id" "$wall" || return 1
+    own_color_to_editors
+    apply_theme "$id" "${M:-$SM}" || return 1
+    own_clean "$STATE/ozel-eski" "$STATE/ozel-dosyalar"
+}
+
+extras() { # what the switches say; used after installing and updating. "later": the launcher changes together with the panel
+    local r
     if part_on karo && [ -x "$LIB/yaprak-tiles" ]; then tiles_run; tiles_watch on; fi
     if part_on gtk; then gtk_set on; fi
+    if part_on ses; then sound_set on; fi
+    if part_on editor; then editor_set on; fi
+    r="$(sed -n 's/.*"renk": *"\(#[0-9A-F]*\)".*/\1/p' "$STATE/ozel.json" 2>/dev/null)"   # redraw the own color with the new version
+    if [ -n "$r" ] && own_make "$r" "$(own_id)" "$(compgen -G "$DATA/wallpapers/Yaprak-ozel*" >/dev/null && echo 1)"; then own_clean "$STATE/ozel-eski" "$STATE/ozel-dosyalar"; own_color_to_editors; fi
+    if [ "${1:-}" != later ] && part_on menu; then menu_set on; fi
     return 0
 }
 
@@ -363,7 +538,7 @@ apply_theme() { # color mode
     [ -z "$OTO" ] && [ -n "$M" ] && [ "$oto" = true ] && { oto=false; say "Automatic mode was turned off because you chose a mode yourself. To turn it on again: yaprak auto on" "Otomatik geçiş kapandı, çünkü modu kendin seçtin. Yeniden açmak için: yaprak otomatik aç"; }
     plasma-apply-lookandfeel -a "$k" 2>&1 | grep -v -i xrdb
     # applying a global theme live does not change the wallpaper
-    if part_on duvar; then apply_wallpaper "$r" "$m" "$oto"; fi
+    if part_on duvar && [ -d "$DATA/wallpapers/Yaprak-$r-$m" ]; then apply_wallpaper "$r" "$m" "$oto"; fi
     # coming from another theme the panel keeps cached colors; refresh the style once
     if in_session && [ -z "$S" ]; then
         sleep 1; plasma-apply-desktoptheme breeze-dark >/dev/null 2>&1; sleep 1; plasma-apply-desktoptheme "yaprak-$r" >/dev/null 2>&1
@@ -374,17 +549,17 @@ apply_theme() { # color mode
 }
 
 # Delete only files we installed whose path contains "yaprak". Every path is checked; files are removed in batches of 400.
-delete_files() {
+delete_files() { # list of files [list of folders]; without the second list, folders that became empty are removed
     local f p=()
     shopt -s nocasematch
     while IFS= read -r f; do
         [[ -z "$f" || "$f" == /* || "$f" == *..* || "$f" != *yaprak* ]] && continue
         p+=("${DATA:?}/${f:?}")
         if [ ${#p[@]} -ge 400 ]; then rm -f -- "${p[@]}"; p=(); fi
-    done < "$STATE/dosyalar"
+    done < "$1"
     [ ${#p[@]} -gt 0 ] && rm -f -- "${p[@]}"
-    if [ -f "$STATE/klasorler" ]; then   # deepest first; rmdir never touches a folder that is not empty
-        p=(); while IFS= read -r f; do [[ -z "$f" || "$f" == /* || "$f" == *..* ]] || p+=("${DATA:?}/${f:?}"); done < <(sort -r "$STATE/klasorler")
+    if [ $# -lt 2 ] || [ -f "$2" ]; then   # deepest first; rmdir never touches a folder that is not empty
+        p=(); while IFS= read -r f; do [[ -z "$f" || "$f" == /* || "$f" == *..* ]] || p+=("${DATA:?}/${f:?}"); done < <(if [ $# -lt 2 ]; then while IFS= read -r f; do while [[ "$f" == */*/* ]]; do f="${f%/*}"; echo "$f"; done; done < "$1" | sort -ru; else sort -r "$2"; fi)
         [ ${#p[@]} -gt 0 ] && rmdir -- "${p[@]}" 2>/dev/null
     fi
     shopt -u nocasematch
@@ -416,11 +591,12 @@ rescue() {
 }
 finish_removal() {
     local k
-    tiles_watch off; tiles_clear; gtk_set off
+    tiles_watch off; tiles_clear; gtk_set off; editor_set off
     [ -f "$LIB/yaprak-tiles" ] && unlink "$LIB/yaprak-tiles"
-    [ -f "$STATE/dosyalar" ] && delete_files
+    own_clean "$STATE/ozel-dosyalar"; own_clean "$STATE/ozel-eski"
+    [ -f "$STATE/dosyalar" ] && delete_files "$STATE/dosyalar" "$STATE/klasorler"
     fc-cache -f >/dev/null 2>&1; in_session && kbuildsycoca6 >/dev/null 2>&1
-    for k in dosyalar klasorler onceki-tema panel-degisti "son-panel/$PA" son-panel/plasmashellrc; do [ -f "$STATE/$k" ] && unlink "$STATE/$k"; done
+    for k in dosyalar klasorler onceki-tema panel-degisti menu-eski "son-panel/$PA" son-panel/plasmashellrc; do [ -f "$STATE/$k" ] && unlink "$STATE/$k"; done
     rmdir "$STATE/son-panel" 2>/dev/null
     [ -d "$STATE/yedek" ] && mv "$STATE/yedek" "$STATE/yedek-$(date +%Y%m%d-%H%M%S)"   # the backup is kept on purpose
     [ -f "$CONF/yaprakrc" ] && unlink "$CONF/yaprakrc"
@@ -458,7 +634,8 @@ remove_theme() {
     restore_key konsolerc DefaultProfile "Desktop Entry"; restore_key kscreenlockerrc Image Greeter Wallpaper org.kde.image General
     kwin_reload
     # the old panel if we changed it, and the old wallpaper in any case
-    if [ -f "$STATE/panel-degisti" ] && [ -f "$STATE/yedek/$PA" ]; then panel_restore "$STATE/yedek" && say "Your old panel is back." "Eski panel düzenin geri geldi."; fi
+    sound_set off; widgets_set gone
+    if [ -f "$STATE/panel-degisti" ] && [ -f "$STATE/yedek/$PA" ]; then panel_restore "$STATE/yedek" old && say "Your old panel is back." "Eski panel düzenin geri geldi."; else menu_set off; fi
     if part_on duvar; then restore_wallpaper; fi
     finish_removal
 }
@@ -486,6 +663,14 @@ Bütün ayarlar Sistem Ayarları > Görünüş ve Biçem > Yaprak sayfasında da
   yaprak PARÇA aç | kapat      parçalar: simge, imleç, yazı, duvar, hareket
       karo                     diğer uygulamaların simgelerini yaprağa oturtur
       gtk                      GIMP, Inkscape gibi GTK uygulamalarına yaprak biçimi verir
+      ses                      bildirim ve sistem sesleri
+      menü                     Yaprak'ın başlat menüsü
+      parçalar                 masaüstünde saat, takvim, hava durumu ve müzik
+      editör                   VS Code, Cursor, VSCodium ve Windsurf
+  yaprak renk #3A7BD5          kendi renginden tema üretir ve uygular
+  yaprak renk duvar            rengi duvar kâğıdından alır (bir resim dosyası da olur)
+  yaprak kendi                 ürettiğin renge geri döner
+  yaprak telegram              geçerli rengin Telegram temasını İndirilenler'e koyar
   yaprak rapor                 sorun bildirirken eklenecek bilgileri yazar
   yaprak kaldır                temayı siler, eski ayarları geri getirir
 
@@ -512,6 +697,14 @@ Everything is also in System Settings > Appearance & Style > Yaprak.
   yaprak PART on | off         parts: icons, cursor, font, wallpaper, motion
       tiles                    seat the icons of other applications on a leaf
       gtk                      leaf shapes in GTK applications such as GIMP and Inkscape
+      sounds                   notification and system sounds
+      menu                     Yaprak's own launcher
+      widgets                  clock, calendar, weather and music on the desktop
+      editors                  VS Code, Cursor, VSCodium and Windsurf
+  yaprak color #3A7BD5         make a theme from your own color and apply it
+  yaprak color wallpaper       take the color from your wallpaper (or give a picture file)
+  yaprak own                   go back to the color you made
+  yaprak telegram              put the Telegram theme for the current color into Downloads
   yaprak report                print the details that help in a bug report
   yaprak remove                remove the theme and restore your old settings
 
@@ -519,7 +712,7 @@ Colors: $c
 Y
     fi
 }
-part_name() { case "$1" in simge) say icons simge;; karo) say tiles karo;; gtk) echo gtk;; imlec) say cursor imleç;; yazi) say font yazı;; duvar) say wallpaper duvar;; hareket) say motion hareket;; esac; }
+part_name() { case "$1" in simge) say icons simge;; karo) say tiles karo;; gtk) echo gtk;; imlec) say cursor imleç;; yazi) say font yazı;; duvar) say wallpaper duvar;; hareket) say motion hareket;; ses) say sounds ses;; menu) echo menu;; parca) say widgets parçalar;; editor) say editors editör;; esac; }
 status() {
     local k a=""
     [ "$(kr --file kdeglobals --group KDE --key AutomaticLookAndFeel)" = true ] && a="$(say " (automatic)" " (otomatik)")"
@@ -565,9 +758,20 @@ while [ $# -gt 0 ]; do
             case "$b" in kapat) OTO=false; shift;; ac) shift;; esac;;
         simge|imlec|yazi|duvar|hareket)
             b="$(word "${2:-}")"; case "$b" in ac|kapat) set_part "$a" "$b"; shift;; *) say "Usage: yaprak $(part_name "$a") on | off" "Kullanım: yaprak $(part_name "$a") aç | kapat"; exit 1;; esac;;
-        karo|gtk)   # these two need no other part of the theme to be applied again
+        renk) [ $# -ge 2 ] || { own_color ""; exit 1; }; [ $# -ge 3 ] && case "$(word "$3")" in gece|gunduz) M="$(word "$3")";; esac; own_color "$2"; exit $?;;
+        telegram) telegram_file; exit $?;;
+        karo|gtk|ses|menu|parca|editor)   # these need no other part of the theme to be applied again
             b="$(word "${2:-}")"
             case "$a $b" in
+                "ses ac") set_part ses ac; sound_set on; say "Yaprak's sounds are on." "Yaprak sesleri açık."; exit 0;;
+                "ses kapat") set_part ses kapat; sound_set off; say "Your old sounds are back." "Eski seslerin geri geldi."; exit 0;;
+                "menu ac") set_part menu ac; menu_set on && say "Yaprak's launcher is in the panel. Your favorites are the same." "Yaprak menüsü panelde. Sık kullanılanların aynı kaldı."; exit $?;;
+                "menu kapat") set_part menu kapat; menu_set off && say "Your old launcher is back." "Eski menün geri geldi."; exit $?;;
+                "parca ac") widgets_set on || { say "The widgets could not be added." "Parçalar eklenemedi."; exit 1; }; set_part parca ac; say "Weather, clock, music and calendar are on the desktop. Type your town into the weather widget." "Hava durumu, saat, müzik ve takvim masaüstünde. Hava durumuna şehrini yaz."; exit 0;;
+                "parca kapat") widgets_set off || { say "The widgets could not be removed." "Parçalar kaldırılamadı."; exit 1; }; set_part parca kapat; say "The widgets were removed." "Parçalar kaldırıldı."; exit 0;;
+                "editor ac") if [ -z "$(editors_found)" ]; then say "No VS Code, VSCodium, Cursor or Windsurf command was found. In your editor, choose Extensions > … > Install from VSIX and open this file: $STATE/editor/yaprak.vsix" "VS Code, VSCodium, Cursor ya da Windsurf komutu bulunamadı. Editöründe Uzantılar > … > VSIX'ten Yükle'yi seçip şu dosyayı aç: $STATE/editor/yaprak.vsix"; exit 1; fi
+                    editor_set on && set_part editor ac; exit $?;;
+                "editor kapat") set_part editor kapat; editor_set off; say "Your editors have their old theme again." "Editörlerin eski temasına döndü."; exit 0;;
                 "karo ac") set_part karo ac; tiles_run && tiles_watch on; exit $?;;
                 "karo kapat") set_part karo kapat; tiles_watch off; tiles_clear; say "Other applications show their own icons again." "Diğer uygulamalar yeniden kendi simgelerini gösteriyor."; exit 0;;
                 "karo yenile") part_on karo && tiles_run; exit 0;;
@@ -576,9 +780,10 @@ while [ $# -gt 0 ]; do
                 *) say "Usage: yaprak $(part_name "$a") on | off" "Kullanım: yaprak $(part_name "$a") aç | kapat"; exit 1;;
             esac;;
         rapor) report; exit 0;;
-        --extras) extras; exit 0;;   # used by install.sh
+        --extras) extras "${2:-}"; exit 0;;   # used by install.sh
         --yenile) ;;   # used by install.sh: apply the same color again
         -h|--help|yardim) usage; exit 0;;
+        ozel) R="$(own_id)"; [ -n "$R" ] || { say "You have no color of your own yet. Try: yaprak color #3A7BD5" "Henüz kendi rengin yok. Şunu dene: yaprak renk #3A7BD5"; exit 1; };;
         *) case " $COLORS " in *" $a "*) R="$a";; *) say "Unknown option: $1" "Tanımadım: $1"; echo; usage; exit 1;; esac;;
     esac
     shift

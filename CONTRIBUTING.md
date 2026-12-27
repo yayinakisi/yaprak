@@ -14,14 +14,17 @@ The packages needed on Fedora are listed at the top of `build.sh`.
 | `theme/palette.py` | every color. `python3 palette.py` checks the contrast of all pairs |
 | `theme/svg.py`, `glyphs.py` | the leaf shape and the icon drawings |
 | `theme/gen_*.py` | one generator per part |
+| `theme/own.py` | makes a color family from one color. It runs on the user's computer, so it and what it imports may use only Python's standard library |
 | `theme/gen_css.py`, `union-yaprak/` | application style; `union-base/` is KDE's own and should not be edited |
 | `bin/yaprak`, `shell/` | command-line tool and the panel scripts Plasma runs |
+| `plasmoids/` | the launcher and the widgets (QML); `shared/` is copied into each of them |
+| `editor/` | the extension for VS Code and its relatives; `theme/gen_editor.py` makes its color themes |
 | `kcm/` | System Settings page (C++ and QML) |
 | `tiles/` | `yaprak-tiles`, which seats the icons of installed applications on a leaf (C++) |
 
 **A new color:** add a line to `FAMILY` in `theme/palette.py` and the id to `COLORS`, `color_name` and `word` in `bin/yaprak` and to the list in `install.sh`.
 
-**A new language for the settings page:** copy `kcm/po/tr.po` to `kcm/po/<language>.po` and translate the `msgstr` lines.
+**A new language for the settings page:** copy `kcm/po/tr.po` to `kcm/po/<language>.po` and translate the `msgstr` lines. The launcher and the widgets have theirs in `plasmoids/po/<language>/`.
 
 Theme ids, configuration keys and state files keep their Turkish names, because they are stored on users' computers: `gunduz` is day, `gece` is night, `sol/sag/alt/ust` are left/right/bottom/top.
 

@@ -1,8 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Muse
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Leaf geometry + nine-slice helpers. A leaf has two round corners on one diagonal and two crisp ones on the other."""
-import base64, io
-from PIL import Image, ImageDraw, ImageFilter
+import base64, io, json, os
+# Blurred shadows are the only pictures in the frames. They do not depend on the color, so the build saves them and
+# `own.py` can draw a new color family on any computer without Pillow and numpy.
+SHADOWS=os.path.join(os.path.dirname(os.path.abspath(__file__)),'shadows.json'); _ready=json.load(open(SHADOWS)) if os.path.exists(SHADOWS) else {}
+def save_shadows(path): json.dump(_ready,open(path,'w'),separators=(',',':'),sort_keys=True)
 CLASSES=['Text','Background','Highlight','HighlightedText','PositiveText','NeutralText','NegativeText','ButtonText','ButtonBackground','ButtonHover','ButtonFocus','ViewText','ViewBackground','ViewHover','ViewFocus','HeaderText','HeaderBackground','TooltipText','TooltipBackground','ComplementaryText','ComplementaryBackground','Frame']
 def leaf(R,r=2,flip=False):
     """radii tl,tr,br,bl"""
@@ -73,20 +76,27 @@ class Doc:
         return None if o==q or o=='M0,0Z' else (o if q=='M0,0Z' else o+' '+q)
     def shadow(s,pre,rad,pad,cell,layers,mid=24,k=3):
         """blurred shadow as nine embedded slices. pad: how far it reaches out; cell: slice size (>pad)."""
-        q=pre+'-'; S=(2*cell+mid)*k; im=Image.new('L',(S,S),0)
-        import numpy as np
-        acc=np.zeros((S,S),float)
-        for dy,blur,alpha,grow in layers:
-            m=Image.new('L',(S,S),0); d=ImageDraw.Draw(m); a,b=(pad-grow)*k,S-1-(pad-grow)*k; drawleaf(d,a,a+dy*k,b,b+dy*k,[x*k for x in rad],255)
-            m=m.filter(ImageFilter.GaussianBlur(blur*k/2)); acc=1-(1-acc)*(1-np.asarray(m,float)/255*alpha)
-        al=Image.fromarray((acc*255).round().astype('uint8')); rgba=Image.merge('RGBA',[Image.new('L',(S,S),0)]*3+[al])
+        q=pre+'-'; key=json.dumps([rad,pad,cell,layers,mid,k]); png=_ready.get(key)
+        if png is None: png=_ready[key]=Doc.blur(rad,pad,cell,layers,mid,k)
         oy=s.room(2*cell+mid); X=[0,cell,cell+mid,2*cell+mid]
         names=[['topleft','top','topright'],['left','center','right'],['bottomleft','bottom','bottomright']]
         for ry in range(3):
             for rx in range(3):
                 x0,x1,y0,y1=X[rx],X[rx+1],X[ry],X[ry+1]
-                c=rgba.crop((x0*k,y0*k,x1*k,y1*k)); f=io.BytesIO(); c.save(f,'PNG')
-                s.add(f'<image id="{q}{names[ry][rx]}" x="{10+x0}" y="{oy+y0}" width="{x1-x0}" height="{y1-y0}" preserveAspectRatio="none" xlink:href="data:image/png;base64,{base64.b64encode(f.getvalue()).decode()}"/>')
+                s.add(f'<image id="{q}{names[ry][rx]}" x="{10+x0}" y="{oy+y0}" width="{x1-x0}" height="{y1-y0}" preserveAspectRatio="none" xlink:href="data:image/png;base64,{png[ry*3+rx]}"/>')
+    @staticmethod
+    def blur(rad,pad,cell,layers,mid,k):
+        from PIL import Image, ImageDraw, ImageFilter
+        import numpy as np
+        S=(2*cell+mid)*k; acc=np.zeros((S,S),float); X=[0,cell,cell+mid,2*cell+mid]; out=[]
+        for dy,blur,alpha,grow in layers:
+            m=Image.new('L',(S,S),0); d=ImageDraw.Draw(m); a,b=(pad-grow)*k,S-1-(pad-grow)*k; drawleaf(d,a,a+dy*k,b,b+dy*k,[x*k for x in rad],255)
+            m=m.filter(ImageFilter.GaussianBlur(blur*k/2)); acc=1-(1-acc)*(1-np.asarray(m,float)/255*alpha)
+        al=Image.fromarray((acc*255).round().astype('uint8')); rgba=Image.merge('RGBA',[Image.new('L',(S,S),0)]*3+[al])
+        for ry in range(3):
+            for rx in range(3):
+                f=io.BytesIO(); rgba.crop((X[rx]*k,X[ry]*k,X[rx+1]*k,X[ry+1]*k)).save(f,'PNG'); out.append(base64.b64encode(f.getvalue()).decode())
+        return out
     def raw(s,id,w,h,body):
         """body: function(ox,oy)->svg"""
         oy=s.room(h); s.add(f'<g id="{id}">{ghost(10,oy,w,h)}{body(10,oy)}</g>')

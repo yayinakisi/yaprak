@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: 2026 Muse
+# SPDX-License-Identifier: GPL-2.0-or-later
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: tr\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "General"
+msgstr "Genel"
+
+msgid "Favorites:"
+msgstr "Sık kullanılanlar:"
+
+msgid "Show the first one as a big leaf"
+msgstr "İlkini büyük yaprak olarak göster"
+
+msgid "Below them:"
+msgstr "Altında:"
+
+msgid "Recently used files and applications"
+msgstr "Son kullanılan dosya ve uygulamalar"
+
+msgid "Edit Applications…"
+msgstr "Uygulamaları Düzenle…"
+
+msgid "Remove from Favorites"
+msgstr "Sık Kullanılanlardan Çıkar"
+
+msgid "Add to Favorites"
+msgstr "Sık Kullanılanlara Ekle"
+
+msgid "Make This the Big Leaf"
+msgstr "Büyük Yaprak Yap"
+
+msgid "Type to search"
+msgstr "Aramak için yaz"
+
+msgid "Clear"
+msgstr "Temizle"
+
+msgid "Drag an application here, or right-click it and choose “Add to Favorites”."
+msgstr "Buraya bir uygulama sürükle ya da sağ tıklayıp “Sık Kullanılanlara Ekle” de."
+
+msgid "All Applications"
+msgstr "Bütün Uygulamalar"
+
+msgid "New"
+msgstr "Yeni"
+
+msgid "Nothing found"
+msgstr "Bir şey bulunamadı"
+
+msgid "User settings"
+msgstr "Kullanıcı ayarları"

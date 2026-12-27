@@ -10,19 +10,25 @@ KDE Plasma 6.8 ve üstü için bir tema ailesi: 10 renk, her birinin gündüz ve
 
 ![20 temanın hepsi](docs/colors.jpg)
 
-Turkuaz, Mercan, Vişne, Yosun, Kobalt, Menekşe, Kiremit, Buz, Gül, Grafit.
+Turkuaz, Mercan, Vişne, Yosun, Kobalt, Menekşe, Kiremit, Buz, Gül, Grafit. Aradığın renk bunlarda yoksa istediğin rengi seç ya da duvar kâğıdından aldır; Yaprak bütün temayı o renge göre çizer.
+
+![Başlat menüsü ve masaüstü parçaları](docs/menu.jpg)
+
+Tek bir renkten üretilmiş dört tema:
+
+![Dört ayrı kendi rengin](docs/own-color.jpg)
 
 ## Kurulum
 
-[Releases sayfasından](../../releases) `yaprak-1.3.tar.gz` dosyasını indir, sonra:
+[Releases sayfasından](../../releases) `yaprak-1.4.tar.gz` dosyasını indir, sonra:
 
 ```bash
-tar xzf yaprak-1.3.tar.gz
-cd yaprak-1.3
+tar xzf yaprak-1.4.tar.gz
+cd yaprak-1.4
 ./install.sh
 ```
 
-Betik rengi, gündüz ya da gece halini ve panel düzenini sorar. Seçim yapmazsan paneline dokunmaz. Bitince oturumu bir kez kapatıp aç. Yeni sürümü eskisinin üstüne kurarsan seçimlerin korunur.
+Betik rengi, gündüz ya da gece halini ve panel düzenini sorar. Seçim yapmazsan paneline dokunmaz. Bitince oturumu bir kez kapatıp aç. Yeni sürümü eskisinin üstüne kurarsan seçimlerin korunur. Paneldeki menüyü değiştirmeden, masaüstüne parça koymadan ve kod editörüne tema kurmadan önce de sorar.
 
 **Gerekenler:** Plasma 6.8 ya da üstü, `plasma-union` ve `aurorae`. Fedora'da eksikse kurulum betiği ekler. Hazır ayar sayfası x86_64 işlemciler içindir; aynı işlerin hepsi `yaprak` komutuyla da yapılır.
 
@@ -32,10 +38,11 @@ Betik rengi, gündüz ya da gece halini ve panel düzenini sorar. Seçim yapmazs
 
 **Sistem Ayarları > Görünüş ve Biçem > Yaprak**
 
-- renk; gündüz, gece ya da otomatik (gün batınca geçer)
+- renk: on renkten biri, kendi rengin ya da duvar kâğıdından alınan renk
+- gündüz, gece ya da otomatik (gün batınca geçer)
 - yedi panel düzeni: sol, sağ, alt, üst, üst ve alt, üst ve sol, adalar
 - panelin yüzmesi, gizlenmesi ve kalınlığı
-- simgeler, diğer uygulamaların simgeleri, GTK biçimleri, imleç, yazı tipi, duvar kâğıdı ve pencere hareketi ayrı ayrı kapatılabilir
+- simgeler, diğer uygulamaların simgeleri, GTK biçimleri, imleç, yazı tipi, duvar kâğıdı, pencere hareketi, sesler, başlat menüsü, masaüstü parçaları ve editör temaları ayrı ayrı açılıp kapatılabilir
 - son panel değişikliğini geri al, Yaprak'tan önceki paneline dön ya da her şeyi kaldır
 
 ![Panel düzenlerinden dördü](docs/panels.jpg)
@@ -48,10 +55,12 @@ Aynı işler komutla:
 yaprak                        # şu anki durum ve bütün seçenekler
 yaprak kobalt gece
 yaprak otomatik aç
+yaprak renk #3A7BD5           # kendi renginden tema; "duvar" ya da bir resim dosyası da olur
 yaprak panel üst-alt          # sol sağ alt üst üst-alt üst-sol adalar
 yaprak panel --yüzen --gizle=çekil --ince
 yaprak panel geri-al
-yaprak simge kapat            # simge karo gtk imleç yazı duvar hareket
+yaprak simge kapat            # simge karo gtk imleç yazı duvar hareket ses menü parçalar editör
+yaprak telegram               # geçerli rengin Telegram temasını İndirilenler'e koyar
 yaprak rapor                  # sorun bildirirken eklenecek bilgiler
 yaprak kaldır                 # temayı siler, eski ayarları geri getirir
 ```
@@ -60,7 +69,12 @@ yaprak kaldır                 # temayı siler, eski ayarları geri getirir
 
 | Yer | |
 |---|---|
-| Panel, başlat menüsü, bildirimler, ipuçları, masaüstü araçları | tamamı |
+| Panel, bildirimler, ipuçları, masaüstü araçları | tamamı |
+| Başlat menüsü | Yaprak'ın kendi menüsü; tek anahtarla KDE'ninkine dönülür |
+| Saat, takvim, hava durumu, müzik | masaüstü ve panel için parçalar |
+| Bildirim ve sistem sesleri | tamamı |
+| VS Code, VSCodium, Cursor, Windsurf | masaüstünü izleyen renk teması |
+| Telegram Desktop | tema dosyası; uygulamayı Telegram'da sen yaparsın |
 | Uygulama denetimleri (Qt Widgets ve Qt Quick, KDE'nin Union motoruyla) | tamamı |
 | Pencere çerçevesi, Alt+Tab, pencere açılıp kapanma hareketi | tamamı |
 | Simgeler | klasörler, KDE uygulamaları, ayarlar, dosya türleri, tepsi ve sık kullanılan komutlar; diğer komut simgeleri Breeze'den gelir |
@@ -80,6 +94,9 @@ Plasma temaları kod çalıştırabilir; kurmadan önce bakmakta haklısın. Yap
 - Düzen değişikliği yarıda kesilirse eski panel ayarları geri konur ve panel yeniden açılır.
 - Derlenmiş iki parça var, ikisinin de kaynağı burada. Sistem Ayarları sayfası (`kcm_yaprak.so`, [`kcm/`](kcm)) yalnızca o sayfa açılınca yüklenir. `yaprak-tiles` ([`tiles/`](tiles)) kurulu uygulamalarının simgelerini okur ve yapraklı hallerini tema klasörüne yazar; asıllarını değiştirmez, internete bağlanmaz. İkisini de `kcm/build-local.sh` ile kendin derleyebilirsin.
 - Yeni kurulan uygulamaları, kullanıcına ait küçük bir systemd birimi (`yaprak-tiles.path`) fark eder. `yaprak karo kapat` onu ve üretilen simgeleri kaldırır.
+- İnternete yalnızca hava durumu parçası bağlanır, o da sen bir şehir yazdıktan sonra. [Open-Meteo](https://open-meteo.com) servisine yazdığın adı, sonra da şehrin koordinatlarını gönderir; başka bir şey göndermez. Hava verisi CC BY 4.0 lisanslıdır.
+- Editör teması, editörün kendi komutuyla kurulan bir uzantıdır. Masaüstü temasının adını okur ve `workbench.colorTheme` ayarını değiştirir; kapatınca önceki teman geri gelir. Kaynağı [`editor/`](editor) klasöründe.
+- Kendi rengini, `~/.local/share/yaprak/uret` içindeki Python betikleri senin bilgisayarında çizer; on rengi üreten betiklerin aynısıdır. Python 3 dışında bir şey gerekmez.
 - GTK uygulamaları için `~/.config/gtk-3.0` ve `gtk-4.0` içindeki `gtk.css` dosyasına tek bir satır eklenir. Oradaki kendi kuralların kalır. `yaprak gtk kapat` o satırı geri alır.
 - Arşivin tamamı bu depodan `./build.sh` ile üretilebilir.
 
@@ -87,6 +104,8 @@ Plasma temaları kod çalıştırabilir; kurmadan önce bakmakta haklısın. Yap
 
 ## Bilinen sınırlar
 
+- Yalnızca AppImage olarak duran bir editörün uzantı kurma komutu yoktur. Editörde *VSIX'ten Yükle*'yi seçip `~/.local/share/yaprak/editor/yaprak.vsix` dosyasını aç.
+- Kendi rengini değiştirdikten sonra editörler onu pencere yenilenince gösterir.
 - Menü kaydında simgesini tam dosya yoluyla belirten uygulamalar (bazı AppImage'ler) kendi simgesiyle kalır.
 - Fedora 45 ve Plasma 6.8.4 ile denendi. Başka dağıtımlarda henüz denenmedi.
 - Union henüz genç. Bir uygulama garip görünürse Sistem Ayarları > Uygulama Biçemi'nden Breeze'i seç; renkler ve geri kalan her şey aynı kalır.

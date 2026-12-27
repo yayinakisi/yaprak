@@ -139,12 +139,10 @@ def build(root):
         d.raw(k+'-arrow',14,14,lambda x,y,v=v:f'<path transform="translate({x},{n(y)})" d="{v}" class="ColorScheme-Text" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>')
     write(root,'widgets/arrows',d)
     d=Doc(); d.raw('horizontal-line',1,1,lambda x,y:path(rr(x,y,1,1,(0,)*4),'Text',.2)); d.raw('vertical-line',1,1,lambda x,y:path(rr(x,y,1,1,(0,)*4),'Text',.2)); write(root,'widgets/line',d)
-def shell(fid):
-    p=dict(ALL[(fid,True)]); p['window'],p['view'],p['header'],p['window2']=p['view2'],p['window'],p['window'],p['window']; return p
 def themes(out):
     base=f'{out}/plasma/desktoptheme/yaprak-turkuaz'
     for fid,(tr,en,*_) in FAMILY.items():
         r=f'{out}/plasma/desktoptheme/yaprak-{fid}'; build(r)
-        open(f'{r}/colors','w').write(schemes.scheme(shell(fid),f'Yaprak {tr}',f'Yaprak {en}',shell=True))
+        open(f'{r}/colors','w').write(schemes.scheme(schemes.shell(fid),f'Yaprak {tr}',f'Yaprak {en}',shell=True))
         json.dump({'KPlugin':{'Authors':[{'Name':'Muse'}],'Description':f'Yaprak shell, {en}','Description[tr]':f'Yaprak kabuğu, {tr}','EnabledByDefault':True,'Id':f'yaprak-{fid}','License':'GPL-2.0-or-later','Name':f'Yaprak {en}','Name[tr]':f'Yaprak {tr}','Version':'1.0.0'},'X-Plasma-API':'5.0'},open(f'{r}/metadata.json','w'),ensure_ascii=False,indent=1)
         open(f'{r}/plasmarc','w').write('[ContrastEffect]\nenabled=false\n\n[BlurBehindEffect]\nenabled=false\n\n[AdaptiveTransparency]\nenabled=false\n')

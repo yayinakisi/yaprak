@@ -7,6 +7,8 @@
 #include <KSharedConfig>
 #include <QDir>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QStandardPaths>
 
 K_PLUGIN_CLASS_WITH_JSON(KCMYaprak, "kcm_yaprak.json")
@@ -60,7 +62,11 @@ void KCMYaprak::load()
         {QStringLiteral("geriAl"), QFileInfo::exists(ev + QStringLiteral("son-panel") + dosya)},
         {QStringLiteral("eskiPanel"), QFileInfo::exists(ev + QStringLiteral("yedek") + dosya)},
     };
-    for (const auto *p : {"simge", "karo", "gtk", "imlec", "yazi", "duvar", "hareket"}) m_durum.insert(QLatin1String(p), parca.readEntry(p, true));
+    for (const auto *p : {"simge", "karo", "gtk", "imlec", "yazi", "duvar", "hareket", "ses", "menu"}) m_durum.insert(QLatin1String(p), parca.readEntry(p, true));
+    for (const auto *p : {"parca", "editor"}) m_durum.insert(QLatin1String(p), parca.readEntry(p, false));
+    // the color family the user made; written by theme/own.py
+    QFile ozel(ev + QStringLiteral("ozel.json"));
+    if (ozel.open(QIODevice::ReadOnly)) m_durum.insert(QStringLiteral("ozel"), QJsonDocument::fromJson(ozel.readAll()).object().toVariantMap());
     Q_EMIT durumDegisti();
 }
 

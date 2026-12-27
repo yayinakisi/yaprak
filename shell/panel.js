@@ -28,7 +28,7 @@ var P = "org.kde.plasma.";
 function isAppWidget(t) { return /kickoff|kicker|launch|menu|taskmanager|icontasks|windowlist|trash|\.icon$/i.test(t) && !/appmenu/.test(t); }
 function isTasks(t) { return /icontasks|taskmanager/.test(t); }
 function isSpacer(t) { return /panelspacer/.test(t); }
-function isLauncher(t) { return /kickoff|kicker|launch|simplemenu/i.test(t); }
+function isLauncher(t) { return /kickoff|kicker|launch|simplemenu|yaprak\.menu/i.test(t); }
 
 function widgetsInOrder(panel) { // the panel's widgets in the order they appear
     var w = panel.widgets(), m = {}, s = [], i;

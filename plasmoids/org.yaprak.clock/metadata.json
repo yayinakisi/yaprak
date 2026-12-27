@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Muse" }],
+        "Category": "Date and Time",
+        "Description": "The time on a leaf that turns every hour",
+        "Description[tr]": "Her saat başı dönen bir yaprakta saat",
+        "Icon": "preferences-system-time",
+        "Id": "org.yaprak.clock",
+        "License": "GPL-2.0-or-later",
+        "Name": "Yaprak Clock",
+        "Name[tr]": "Yaprak Saat",
+        "Version": "1.4"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

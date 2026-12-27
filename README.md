@@ -10,19 +10,25 @@ A theme family for KDE Plasma 6.8 and newer: 10 colors, each with a day and a ni
 
 ![All 20 themes](docs/colors.jpg)
 
-Turquoise, Coral, Cherry, Moss, Cobalt, Violet, Brick, Ice, Rose, Graphite.
+Turquoise, Coral, Cherry, Moss, Cobalt, Violet, Brick, Ice, Rose, Graphite. If yours is not among them, pick any color or take one from your wallpaper, and Yaprak draws the whole theme for it.
+
+![Launcher and desktop widgets](docs/menu.jpg)
+
+Four themes made from a single color each:
+
+![Four own colors](docs/own-color.jpg)
 
 ## Install
 
-Download `yaprak-1.3.tar.gz` from the [Releases page](../../releases), then:
+Download `yaprak-1.4.tar.gz` from the [Releases page](../../releases), then:
 
 ```bash
-tar xzf yaprak-1.3.tar.gz
-cd yaprak-1.3
+tar xzf yaprak-1.4.tar.gz
+cd yaprak-1.4
 ./install.sh
 ```
 
-The installer asks for a color, day or night, and a panel layout. The default is to leave your panel alone. Log out and back in once when it is done. Running a newer `install.sh` over an old version updates it and keeps your choices.
+The installer asks for a color, day or night, and a panel layout. The default is to leave your panel alone. Log out and back in once when it is done. Running a newer `install.sh` over an old version updates it and keeps your choices. The installer also asks before it changes the launcher in your panel, puts widgets on the desktop or a theme into your code editor.
 
 **Requirements:** Plasma 6.8 or newer with `plasma-union` and `aurorae`. On Fedora the installer adds them if they are missing. The ready-made settings page is for x86_64; everything it does is also available with the `yaprak` command.
 
@@ -32,10 +38,11 @@ The installer asks for a color, day or night, and a panel layout. The default is
 
 **System Settings > Appearance & Style > Yaprak**
 
-- color, and day, night or automatic (switches at sunset)
+- color: one of the ten, your own, or one from your wallpaper
+- day, night or automatic (switches at sunset)
 - seven panel layouts: left, right, bottom, top, top and bottom, top and left, islands
 - floating, hiding and thickness of the panel
-- icons, icons of other applications, GTK shapes, cursor, font, wallpaper and window motion can each be switched off
+- icons, icons of other applications, GTK shapes, cursor, font, wallpaper, window motion, sounds, launcher, desktop widgets and editor themes can each be switched on and off
 - undo the last panel change, go back to the panel you had before Yaprak, or remove everything
 
 ![Four of the panel layouts](docs/panels.jpg)
@@ -48,10 +55,12 @@ The same from a terminal:
 yaprak                        # current state and all options
 yaprak cobalt night
 yaprak auto on
+yaprak color #3A7BD5          # a theme from your own color; also: wallpaper, or a picture file
 yaprak panel top-bottom       # left right bottom top top-bottom top-left islands
 yaprak panel --floating --hide=dodge --thin
 yaprak panel undo
-yaprak icons off              # icons tiles gtk cursor font wallpaper motion
+yaprak icons off              # icons tiles gtk cursor font wallpaper motion sounds menu widgets editors
+yaprak telegram               # put the Telegram theme for the current color into Downloads
 yaprak report                 # details for a bug report
 yaprak remove                 # remove the theme and restore your old settings
 ```
@@ -60,7 +69,12 @@ yaprak remove                 # remove the theme and restore your old settings
 
 | Where | |
 |---|---|
-| Panel, launcher, notifications, tooltips, desktop widgets | complete |
+| Panel, notifications, tooltips, desktop widgets | complete |
+| Launcher | its own; KDE's launcher comes back with one switch |
+| Clock, calendar, weather, music | widgets for the desktop and the panel |
+| Notification and system sounds | complete |
+| VS Code, VSCodium, Cursor, Windsurf | color theme that follows the desktop |
+| Telegram Desktop | theme file; you apply it in Telegram |
 | Application controls (Qt Widgets and Qt Quick, through KDE's Union) | complete |
 | Window frames, Alt+Tab, window open and close motion | complete |
 | Icons | folders, KDE applications, settings, file types, tray and common actions; other actions come from Breeze |
@@ -80,6 +94,9 @@ Plasma themes can run code, so you should look before you install one. This is w
 - If a layout change is interrupted, the previous panel configuration is put back and the panel is started again.
 - There are two compiled parts, and the source of both is here. The System Settings page (`kcm_yaprak.so`, [`kcm/`](kcm)) is loaded only when you open that page. `yaprak-tiles` ([`tiles/`](tiles)) reads the icons of your installed applications and writes leaf versions into the theme folder; it does not change the originals and does not use the network. You can compile both yourself with `kcm/build-local.sh`.
 - A small systemd unit of your user (`yaprak-tiles.path`) notices newly installed applications. `yaprak tiles off` removes it together with the tiles.
+- The weather widget is the only part that uses the network, and only after you have typed a town. It sends the name you type and then the coordinates of the town to [Open-Meteo](https://open-meteo.com), nothing else. The weather data is licensed under CC BY 4.0.
+- The editor theme is an extension installed with the editor's own command. It reads the name of the desktop theme and sets `workbench.colorTheme`; the previous theme comes back when you switch it off. Its source is in [`editor/`](editor).
+- Your own color is drawn on your computer by the Python scripts in `~/.local/share/yaprak/uret`, the same ones that build the ten colors. They need Python 3 and nothing else.
 - For GTK applications one import line is added to `gtk.css` in `~/.config/gtk-3.0` and `gtk-4.0`. Your own rules there stay. `yaprak gtk off` takes it out again.
 - The whole archive can be built from this repository with `./build.sh`.
 
@@ -87,6 +104,8 @@ Plasma themes can run code, so you should look before you install one. This is w
 
 ## Known limits
 
+- An editor that is only there as an AppImage has no command to install extensions with. Choose *Install from VSIX* in the editor and open `~/.local/share/yaprak/editor/yaprak.vsix`.
+- After you change your own color, editors show it when their window is reloaded.
 - An application whose menu entry names its icon by a full file path (some AppImages do) keeps its own icon.
 - Tested on Fedora 45 with Plasma 6.8.4. Other distributions have not been tested yet.
 - Union is young. If an application looks wrong, choose Breeze in System Settings > Application Style; colors and everything else stay.

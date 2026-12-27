@@ -1,0 +1,116 @@
+# SPDX-FileCopyrightText: 2026 Muse
+# SPDX-License-Identifier: GPL-2.0-or-later
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: tr\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "General"
+msgstr "Genel"
+
+msgid "Place:"
+msgstr "Yer:"
+
+msgid "Not chosen; type it into the widget"
+msgstr "Seçilmedi; masaüstündeki parçaya yaz"
+
+msgid "Choose Another Place"
+msgstr "Başka Yer Seç"
+
+msgid "Temperature:"
+msgstr "Sıcaklık:"
+
+msgid "As in your region"
+msgstr "Bölgendeki gibi"
+
+msgid "Source:"
+msgstr "Kaynak:"
+
+msgid "Only the coordinates of the chosen place are sent there."
+msgstr "Oraya yalnızca seçtiğin yerin koordinatları gönderilir."
+
+msgid "Weather"
+msgstr "Hava durumu"
+
+msgid "Clear"
+msgstr "Açık"
+
+msgid "Mostly clear"
+msgstr "Çoğunlukla açık"
+
+msgid "Partly cloudy"
+msgstr "Parçalı bulutlu"
+
+msgid "Overcast"
+msgstr "Kapalı"
+
+msgid "Fog"
+msgstr "Sisli"
+
+msgid "Drizzle"
+msgstr "Çisenti"
+
+msgid "Freezing rain"
+msgstr "Dondurucu yağmur"
+
+msgid "Light rain"
+msgstr "Hafif yağmur"
+
+msgid "Rain"
+msgstr "Yağmurlu"
+
+msgid "Heavy rain"
+msgstr "Kuvvetli yağmur"
+
+msgid "Light snow"
+msgstr "Hafif kar"
+
+msgid "Snow"
+msgstr "Karlı"
+
+msgid "Heavy snow"
+msgstr "Yoğun kar"
+
+msgid "Showers"
+msgstr "Sağanak"
+
+msgid "Heavy showers"
+msgstr "Kuvvetli sağanak"
+
+msgid "Snow showers"
+msgstr "Kar sağanağı"
+
+msgid "Thunderstorm"
+msgstr "Gök gürültülü fırtına"
+
+msgid "Thunderstorm with hail"
+msgstr "Dolu ve fırtına"
+
+msgid "feels like %1"
+msgstr "hissedilen %1"
+
+msgid "No connection; trying again soon"
+msgstr "Bağlantı yok; birazdan yeniden denenecek"
+
+msgid "Asking for the weather…"
+msgstr "Hava durumu soruluyor…"
+
+msgid "Searching…"
+msgstr "Aranıyor…"
+
+msgid "No such place found"
+msgstr "Böyle bir yer bulunamadı"
+
+msgid "No connection"
+msgstr "Bağlantı yok"
+
+msgid "Which town?"
+msgstr "Hangi şehir?"
+
+msgid "Type a name and press Enter"
+msgstr "Adını yaz, Enter'a bas"
+
+msgid "Weather data: Open-Meteo.com"
+msgstr "Hava verisi: Open-Meteo.com"

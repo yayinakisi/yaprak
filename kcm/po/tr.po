@@ -221,3 +221,35 @@ msgstr "“yaprak” komutu çalıştırılamadı: %1"
 
 msgid "The command could not be completed."
 msgstr "Komut tamamlanamadı."
+
+#: ui/main.qml
+msgid "Your Color"
+msgstr "Kendi Rengin"
+
+#: ui/main.qml
+msgid "Choose Your Own Color…"
+msgstr "Kendi Rengini Seç…"
+
+#: ui/main.qml
+msgid "Choose Your Own Color"
+msgstr "Kendi Rengini Seç"
+
+#: ui/main.qml
+msgid "Take It from My Wallpaper"
+msgstr "Duvar Kâğıdımdan Al"
+
+#: ui/main.qml
+msgid "Notification and system sounds"
+msgstr "Bildirim ve sistem sesleri"
+
+#: ui/main.qml
+msgid "Launcher; your favorites stay the same"
+msgstr "Başlat menüsü; sık kullanılanların aynı kalır"
+
+#: ui/main.qml
+msgid "Clock, calendar, weather and music on the desktop"
+msgstr "Masaüstünde saat, takvim, hava durumu ve müzik"
+
+#: ui/main.qml
+msgid "VS Code, Cursor, VSCodium and Windsurf"
+msgstr "VS Code, Cursor, VSCodium ve Windsurf"

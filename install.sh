@@ -64,6 +64,23 @@ if [ "$PANEL" != none ] && [ -z "$MOVE" ] && [ -t 0 ]; then
     read -rp "$(say "Move the widgets on your panel to the new layout, in the same order? [Y/n] " "Panelindeki araçlar ve sıraları aynen yeni düzene taşınsın mı? [E/h] ")" n; case "$n" in n*|N*|h*|H*) MOVE=--fresh;; *) MOVE=--move;; esac
 fi
 
+# What reaches beyond the theme itself is asked once: things on the desktop, and other programs
+part_known() { [ -n "$(kreadconfig6 --file yaprakrc --group Parcalar --key "$1")" ]; }
+WIDGETS=""; EDITOR_=""; MENU_=""
+if [ -t 0 ]; then
+    if ! part_known menu; then
+        read -rp "$(say "Use Yaprak's own launcher in your panel? Your favorites stay the same. [Y/n] " "Paneline Yaprak'ın kendi başlat menüsü konsun mu? Sık kullanılanların aynı kalır. [E/h] ")" n; case "$n" in n*|N*|h*|H*) MENU_=false;; *) MENU_=true;; esac
+    fi
+    if ! part_known parca; then
+        read -rp "$(say "Put a clock, a calendar, the weather and a music widget on the desktop? [Y/n] " "Masaüstüne saat, takvim, hava durumu ve müzik parçaları konsun mu? [E/h] ")" n; case "$n" in n*|N*|h*|H*) WIDGETS=off;; *) WIDGETS=on;; esac
+    fi
+    E=""; for c in code code-insiders codium code-oss cursor windsurf; do command -v "$c" >/dev/null && E="$E, $c"; done
+    command -v flatpak >/dev/null && for c in com.visualstudio.code com.vscodium.codium; do flatpak info "$c" >/dev/null 2>&1 && E="$E, $c"; done
+    if [ -n "$E" ] && ! part_known editor; then
+        read -rp "$(say "Should your editors (${E#, }) follow the theme too? [Y/n] " "Editörlerin (${E#, }) de temaya uysun mu? [E/h] ")" n; case "$n" in n*|N*|h*|H*) EDITOR_=off;; *) EDITOR_=on;; esac
+    fi
+elif [ -z "$UPDATE" ] && [ "$PANEL" = none ] && ! part_known menu; then MENU_=false; fi   # nobody to ask, and the panel is to be left alone
+
 mkdir -p "$STATE/yedek" "$HOME/.local/bin"
 if [ ! -f "$STATE/onceki-tema" ]; then   # first installation only: a copy of the old settings
     kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage > "$STATE/onceki-tema"
@@ -110,10 +127,13 @@ if [ -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
 fi
 Y="$HOME/.local/bin/yaprak"
 if [ ${#ARG[@]} -eq 0 ]; then ARG=(--refresh); fi
-"$Y" --extras
+[ -n "$MENU_" ] && kwriteconfig6 --file yaprakrc --group Parcalar --key menu --type bool "$MENU_"
+"$Y" --extras "$([ "$PANEL" != none ] && echo later)"
 "$Y" "${ARG[@]}" || fail "The theme could not be applied." "Tema uygulanamadı."
 if [ "$PANEL" != none ]; then "$Y" panel "$PANEL" "${MOVE:---move}" </dev/null || say "The panel was not changed; you can try again later in System Settings." "Panel düzeni değişmedi; sonra Sistem Ayarları'ndan deneyebilirsin."
 elif [ -n "$UPDATE" ]; then "$Y" panel --fix </dev/null; fi   # layouts of earlier versions could overlap
+[ -n "$WIDGETS" ] && "$Y" widgets "$WIDGETS" </dev/null
+[ -n "$EDITOR_" ] && "$Y" editors "$EDITOR_" </dev/null
 echo
 say "Done. Log out and back in once so that running applications change too." "Kurulum bitti. Açık uygulamalar da değişsin diye oturumu bir kez kapatıp aç."
 [ -n "$PAGE" ] && say "All settings: System Settings > Appearance & Style > Yaprak (\"Yaprak Settings\" in the launcher)" "Bütün ayarlar: Sistem Ayarları > Görünüş ve Biçem > Yaprak (menüde \"Yaprak Ayarları\")"

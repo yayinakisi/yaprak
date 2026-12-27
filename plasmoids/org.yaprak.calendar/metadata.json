@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Muse" }],
+        "Category": "Date and Time",
+        "Description": "A month at a glance; today is a leaf",
+        "Description[tr]": "Bir bakışta ay; bugün bir yaprak",
+        "Icon": "view-calendar",
+        "Id": "org.yaprak.calendar",
+        "License": "GPL-2.0-or-later",
+        "Name": "Yaprak Calendar",
+        "Name[tr]": "Yaprak Takvim",
+        "Version": "1.4"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

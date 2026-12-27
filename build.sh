@@ -7,7 +7,7 @@
 #   ./build.sh --no-kcm   without compiling the System Settings page and the icon tiles tool
 #
 # Fedora: sudo dnf install python3-numpy python3-opencv python3-pillow python3-cairocffi python3-cairosvg \
-#                          python3-fonttools xcursorgen gettext cmake gcc-c++ extra-cmake-modules \
+#                          python3-fonttools xcursorgen vorbis-tools gettext cmake gcc-c++ extra-cmake-modules \
 #                          kf6-kcmutils-devel kf6-kcoreaddons-devel kf6-kconfig-devel kf6-ki18n-devel
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
@@ -16,11 +16,15 @@ rm -rf dist "${OUT:?}"; mkdir -p dist/share release
 
 echo "== theme"
 ( cd theme
-  python3 gen_css.py; python3 build.py; python3 gen_icons.py; python3 gen_cursors.py; python3 gen_wall.py; python3 gen_lnf.py; python3 gen_kcm.py; python3 gen_gtk.py )
+  python3 gen_css.py; python3 build.py; python3 gen_icons.py; python3 gen_cursors.py; python3 gen_wall.py; python3 gen_lnf.py; python3 gen_kcm.py; python3 gen_gtk.py; python3 gen_editor.py; python3 gen_sound.py )
+echo "== widgets"
+plasmoids/assemble.sh dist/share/plasma/plasmoids
 rm -rf cursors-tmp
 mkdir -p dist/share/fonts/yaprak dist/share/yaprak dist/share/applications dist/share/icons/hicolor/scalable/apps
 cp theme/fonts/* dist/share/fonts/yaprak/
-cp shell/panel.js shell/panel-options.js shell/panel-tidy.js dist/share/yaprak/
+cp shell/panel.js shell/panel-options.js shell/panel-tidy.js shell/widgets.js dist/share/yaprak/
+# the part of the generator that draws your own color on your computer
+( cd theme; cp own.py palette.py schemes.py scene.py svg.py gen_deco.py gen_lnf.py gen_editor.py ../dist/share/yaprak/uret/ )
 cp tiles/yaprak-tiles.path tiles/yaprak-tiles.service dist/share/yaprak/
 printf '%s\n' "$VERSION" > dist/share/yaprak/surum
 cp shell/yaprak-ayarlari.desktop dist/share/applications/

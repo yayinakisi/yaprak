@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 //   yaprak-tiles THEME_DIR LIST_FILE [--all]
+//   yaprak-tiles --pick IMAGE                         the most characteristic color of a picture, as #RRGGBB
+//   yaprak-tiles --scene SCENE_FILE OUT.jpg [W H]     the wallpaper in the colors listed in the scene file
 //
 // Reads the icons of the applications installed on this computer and writes tiles to THEME_DIR/tiles/<size>/<name>.png.
 // Icons that Yaprak draws itself are skipped. LIST_FILE remembers what was made from which file: unchanged icons are not
@@ -13,13 +15,17 @@
 #include <QGuiApplication>
 #include <QIcon>
 #include <QImage>
+#include <QImageReader>
+#include <QImageWriter>
 #include <QPainter>
 #include <QPainterPath>
 #include <QSaveFile>
 #include <QSet>
 #include <QStandardPaths>
 #include <QTextStream>
+#include <algorithm>
 #include <cmath>
+#include <vector>
 
 static const char *VERSION_TAG = "1"; // raise when the drawing changes, so that every tile is made again
 static const QList<int> SIZES = {22, 32, 48, 64, 96, 128, 256};
@@ -174,11 +180,105 @@ static QString find(const QString &name)
     return {};
 }
 
+// ---- the accent color of a picture ------------------------------------------------
+// Pixels vote for their hue, strong colors with more weight; the winning hue gives the average color of its voters.
+static int pick(const QString &file)
+{
+    QImageReader r(file); r.setAutoTransform(true); QImage im = r.read();
+    if (im.isNull()) { QTextStream(stderr) << "cannot read " << file << "\n"; return 1; }
+    im = im.scaled(160, 160, Qt::KeepAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_ARGB32);
+    constexpr int N = 36; double vote[N] = {}; Lab sum[N] = {}, all{}; double n = 0;
+    for (int y = 0; y < im.height(); ++y) for (int x = 0; x < im.width(); ++x) {
+        const QRgb p = im.pixel(x, y); if (qAlpha(p) < 128) continue;
+        const Lab c = toLab(p); const double C = std::hypot(c.a, c.b); all.L += c.L; n += 1;
+        if (C < .03 || c.L < .22 || c.L > .97) continue;
+        const int i = int((std::atan2(c.b, c.a) / (2 * M_PI) + 1) * N) % N; const double w = C * C * (.4 + std::min(c.L, .8));
+        vote[i] += w; sum[i].L += c.L * w; sum[i].a += c.a * w; sum[i].b += c.b * w;
+    }
+    if (n == 0) return 1;
+    int best = 0; double top = -1;
+    auto wide = [&](int i) { return vote[i] + .7 * (vote[(i + 1) % N] + vote[(i + N - 1) % N]); };
+    for (int i = 0; i < N; ++i) if (wide(i) > top) { top = wide(i); best = i; }
+    if (top / n < 2e-5) { QTextStream(stdout) << "#808080\n"; return 0; }   // no color in it
+    Lab c{}; double w = 0; for (int d : {-1, 0, 1}) { const int i = (best + d + N) % N; w += vote[i]; c.L += sum[i].L; c.a += sum[i].a; c.b += sum[i].b; }
+    c = {c.L / w, c.a / w, c.b / w};
+    const double C = std::hypot(c.a, c.b), f = C < .09 ? std::min(1.6, .09 / C) : 1;   // an average is paler than its parts
+    QTextStream(stdout) << fromLab({c.L, c.a * f, c.b * f}).name().toUpper() << "\n";
+    return 0;
+}
+
+// ---- the wallpaper ------------------------------------------------------------------
+static QPainterPath leafPath(double x, double y, double w, double h, double R, double r, bool flip)
+{
+    const double a = flip ? r : R, b = flip ? R : r; QPainterPath p;
+    p.moveTo(x, y + a); p.arcTo(x, y, 2 * a, 2 * a, 180, -90); p.arcTo(x + w - 2 * b, y, 2 * b, 2 * b, 90, -90);
+    p.arcTo(x + w - 2 * a, y + h - 2 * a, 2 * a, 2 * a, 0, -90); p.arcTo(x, y + h - 2 * b, 2 * b, 2 * b, 270, -90); p.closeSubpath();
+    return p;
+}
+static void blur(QImage &m, double sigma) // three box blurs, both directions
+{
+    const int W = m.width(), H = m.height(), r = std::max(1, int(std::lround(std::sqrt(4 * sigma * sigma + 1) / 2)));
+    std::vector<uchar> line(std::max(W, H));
+    auto run = [&](uchar *p, int n, qsizetype step) {
+        for (int i = 0; i < n; ++i) line[i] = p[i * step];
+        int sum = 0; auto at = [&](int i) { return line[std::clamp(i, 0, n - 1)]; };
+        for (int i = -r; i <= r; ++i) sum += at(i);
+        for (int i = 0; i < n; ++i) { p[i * step] = uchar((sum + r) / (2 * r + 1)); sum += at(i + r + 1) - at(i - r); }
+    };
+    for (int k = 0; k < 3; ++k) { for (int y = 0; y < H; ++y) run(m.scanLine(y), W, 1); for (int x = 0; x < W; ++x) run(m.bits() + x, H, m.bytesPerLine()); }
+}
+static int scene(const QString &file, const QString &out, int W, int H)
+{
+    QFile f(file); if (!f.open(QIODevice::ReadOnly)) return 1;
+    const double u = std::max(W / 3840., H / 2160.), ox = (W - 3840 * u) / 2, oy = (H - 2160 * u) / 2;
+    quint64 seed = 88172645463325252ULL;
+    auto noise = [&seed]() { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; int s = 0; for (int i = 0; i < 8; ++i) s += int((seed >> (8 * i)) & 255); return float((s - 1020) / 209.); };
+    QImage img(W, H, QImage::Format_RGB32); std::vector<float> grain(size_t(W) * H);
+    { const int w = W / 2 + 2; std::vector<float> a(w), b(w); for (auto &v : a) v = noise(); for (auto &v : b) v = noise();
+      for (int y = 0; y < H; ++y) { if (y % 2 == 0 && y) { a.swap(b); for (auto &v : b) v = noise(); } const float t = (y % 2) * .5f;
+        for (int x = 0; x < W; ++x) { const int i = x / 2; const float s = (x % 2) * .5f; grain[size_t(y) * W + x] = ((a[i] * (1 - s) + a[i + 1] * s) * (1 - t) + (b[i] * (1 - s) + b[i + 1] * s) * t) * 1.3f + noise() * .7f; } } }
+    double strength = .5, amount = 2; QTextStream in(&f); QString line;
+    auto put = [](float v) { return uint(std::clamp(int(v + .5f), 0, 255)); };
+    while (in.readLineInto(&line)) {
+        const QStringList c = line.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        if (c.size() >= 5 && c[0] == QLatin1String("background")) {
+            const QColor p(c[1]), q(c[2]); strength = c[3].toDouble(); amount = c[4].toDouble();
+            for (int y = 0; y < H; ++y) { QRgb *o = reinterpret_cast<QRgb *>(img.scanLine(y));
+                for (int x = 0; x < W; ++x) { const float t = std::clamp(float(x) / W * .72f + (1 - float(y) / H) * .42f, 0.f, 1.f), g = grain[size_t(y) * W + x] * .8f;
+                    o[x] = 0xff000000u | put(p.red() + (q.red() - p.red()) * t + g) << 16 | put(p.green() + (q.green() - p.green()) * t + g) << 8 | put(p.blue() + (q.blue() - p.blue()) * t + g); } }
+        } else if (c.size() >= 11 && c[0] == QLatin1String("leaf")) {
+            const double x = c[1].toDouble(), y = c[2].toDouble(), w = c[3].toDouble(), h = c[4].toDouble(), R = c[5].toDouble(); const bool flip = c[6] == QLatin1String("1");
+            const double layers[2][3] = {{70, 120, .55}, {16, 22, .40}};
+            for (const auto &l : layers) { // soft shadow, drawn at a quarter of the size
+                QImage m(W / 4, H / 4, QImage::Format_Grayscale8); m.fill(0);
+                { QPainter p(&m); p.setRenderHint(QPainter::Antialiasing); p.scale(u / 4, u / 4); p.translate(ox / u, oy / u); p.fillPath(leafPath(x, y + l[0], w, h, R, 26, flip), Qt::white); }
+                blur(m, l[1] * u / 4); const QImage s = m.scaled(W, H, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_Grayscale8);
+                uint k[256]; for (int i = 0; i < 256; ++i) k[i] = uint(std::lround((1 - i / 255. * l[2] * strength) * 256));
+                for (int yy = 0; yy < H; ++yy) { const uchar *a = s.constScanLine(yy); QRgb *o = reinterpret_cast<QRgb *>(img.scanLine(yy));
+                    for (int xx = 0; xx < W; ++xx) if (a[xx]) { const uint v = k[a[xx]]; o[xx] = 0xff000000u | (qRed(o[xx]) * v >> 8) << 16 | (qGreen(o[xx]) * v >> 8) << 8 | (qBlue(o[xx]) * v >> 8); } }
+            }
+            QImage q(W, H, QImage::Format_ARGB32_Premultiplied); q.fill(Qt::transparent);
+            { QPainter p(&q); p.setRenderHint(QPainter::Antialiasing); p.translate(ox, oy); p.scale(u, u); const QPainterPath shape = leafPath(x, y, w, h, R, 26, flip);
+              QLinearGradient g(x, y, x + w * .55, y + h); g.setColorAt(0, QColor(c[7])); g.setColorAt(1, QColor(c[8])); p.fillPath(shape, g);
+              if (c[9] != QLatin1String("-")) { p.setPen(QPen(QColor(c[9]), 2.2)); for (double i = 46; i * 2 < std::min(w, h) - 60; i += 46) p.drawPath(leafPath(x + i, y + i, w - 2 * i, h - 2 * i, std::max(R - i, 20.), std::max(26 - i * .2, 8.), flip)); }
+              p.setClipPath(shape); p.setPen(QPen(QColor(255, 255, 255, int(c[10].toDouble() * 255)), 3)); p.drawPath(shape); }
+            for (int yy = 0; yy < H; ++yy) { const QRgb *a = reinterpret_cast<const QRgb *>(q.constScanLine(yy)); QRgb *o = reinterpret_cast<QRgb *>(img.scanLine(yy));
+                for (int xx = 0; xx < W; ++xx) { const int A = qAlpha(a[xx]); if (!A) continue; const float n = std::clamp(grain[size_t(yy) * W + xx] * float(amount), -12.f, 12.f) * (A / 255.f), r = (255 - A) / 255.f;
+                    o[xx] = 0xff000000u | put(qRed(a[xx]) + qRed(o[xx]) * r + n) << 16 | put(qGreen(a[xx]) + qGreen(o[xx]) * r + n) << 8 | put(qBlue(a[xx]) + qBlue(o[xx]) * r + n); } }
+        }
+    }
+    QImageWriter w(out, "jpg"); w.setQuality(92);
+    if (!w.write(img)) { QTextStream(stderr) << w.errorString() << "\n"; return 1; }
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     qputenv("QT_QPA_PLATFORM", "offscreen"); qunsetenv("QT_QPA_PLATFORMTHEME"); qunsetenv("QT_STYLE_OVERRIDE");
     QGuiApplication app(argc, argv);
     const QStringList arg = app.arguments();
+    if (arg.size() == 3 && arg[1] == QLatin1String("--pick")) return pick(arg[2]);
+    if (arg.size() >= 4 && arg[1] == QLatin1String("--scene")) return scene(arg[2], arg[3], arg.size() > 5 ? std::clamp(arg[4].toInt(), 320, 7680) : 3840, arg.size() > 5 ? std::clamp(arg[5].toInt(), 200, 4320) : 2160);
     if (arg.size() < 3) { QTextStream(stderr) << "yaprak-tiles THEME_DIR LIST_FILE [--all]\n"; return 2; }
     const QDir theme(arg[1]); const bool all = arg.contains(QStringLiteral("--all"));
     if (!theme.exists(QStringLiteral("index.theme"))) { QTextStream(stderr) << "not an icon theme: " << arg[1] << "\n"; return 2; }

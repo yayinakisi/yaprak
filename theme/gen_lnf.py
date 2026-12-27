@@ -296,7 +296,7 @@ new YaprakEffect();
 FONT=lambda pt,w=400:f'Hanken Grotesk,{pt},-1,5,{w},0,0,0,0,0,0,0,0,0,0,1'
 def ids(fid,dk): return f"org.yaprak.{fid}.{'gece' if dk else 'gunduz'}"
 def J(o,f): json.dump(o,open(f,'w'),ensure_ascii=False,indent=1)
-def write(out,previews=None):
+def write(out,previews=None,shared=True):
     for (fid,dk),p in ALL.items():
         r=f'{out}/plasma/look-and-feel/{ids(fid,dk)}'; shutil.rmtree(r,ignore_errors=True); c=f'{r}/contents'
         for d in ('splash','layouts','previews'): os.makedirs(f'{c}/{d}')
@@ -350,6 +350,7 @@ Theme={ids(fid,dk)}
             for f in ('preview.png','fullscreenpreview.jpg','splash.png'):
                 q=f'{previews}/{fid}-{"gece" if dk else "gunduz"}/{f}'
                 if os.path.exists(q): shutil.copy(q,f'{c}/previews/{f}')
+    if not shared: return
     r=f'{out}/kwin/tabbox/yaprak'; shutil.rmtree(r,ignore_errors=True); os.makedirs(f'{r}/contents/ui'); open(f'{r}/contents/ui/main.qml','w').write(SWITCH)
     J({'KPackageStructure':'KWin/WindowSwitcher','KPlugin':{'Authors':[{'Name':'Muse'}],'Description':'Windows as leaves; the chosen one turns','Description[tr]':'Pencereler birer yaprak; seçilen döner','Id':'yaprak','License':'GPL-2.0-or-later','Name':'Yaprak','Version':'1.0.0'}},f'{r}/metadata.json')
     r=f'{out}/kwin/effects/yaprak'; shutil.rmtree(r,ignore_errors=True); os.makedirs(f'{r}/contents/code'); open(f'{r}/contents/code/main.js','w').write(EFFECT)

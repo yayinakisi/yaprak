@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
+import QtQuick.Dialogs as Pencereler
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
 import "Renkler.js" as Renkler
@@ -10,7 +11,8 @@ import "Renkler.js" as Renkler
 KCM.SimpleKCM {
     id: sayfa
     readonly property var d: kcm.durum
-    readonly property var renk: Renkler.liste.find(r => r.id === d.renk) ?? Renkler.liste[0]
+    readonly property bool kendi: String(d.renk).startsWith("ozel")
+    readonly property var renk: Renkler.liste.find(r => r.id === d.renk) ?? (kendi && d.ozel ? d.ozel : Renkler.liste[0])
     readonly property var tonlar: renk[d.mod === "gece" ? "gece" : "gunduz"]
     readonly property bool bos: !kcm.mesgul && kcm.kurulu
     property string bekleyen: ""   // the layout the move question is about
@@ -77,6 +79,22 @@ KCM.SimpleKCM {
                     Kirigami.Icon { visible: rk.secili; source: "checkmark"; isMask: true; color: rk.ton.ustu; x: 8; y: 7; width: Kirigami.Units.iconSizes.small; height: width }
                 }
             }
+            Kart { // the family made from the user's own color, once there is one
+                id: ok
+                visible: !!sayfa.d.ozel
+                readonly property var ton: sayfa.d.ozel?.[sayfa.d.mod === "gece" ? "gece" : "gunduz"] ?? ({ vurgu: "gray", baslik: "gray", ustu: "white" })
+                text: i18n("Your Color"); secili: sayfa.kendi
+                cizimEni: Kirigami.Units.gridUnit * 5; cizimBoyu: Kirigami.Units.gridUnit * 3
+                onClicked: if (!secili) sayfa.uygula("ozel")
+                Yaprak { anchors.fill: parent; buyuk: 17; kucuk: 3; ters: ok.secili; color: ok.ton.vurgu }
+                Yaprak { width: parent.width * .42; height: parent.height * .56; anchors { right: parent.right; bottom: parent.bottom } buyuk: 11; kucuk: 2; ters: ok.secili; color: ok.ton.baslik }
+                Kirigami.Icon { visible: ok.secili; source: "checkmark"; isMask: true; color: ok.ton.ustu; x: 8; y: 7; width: Kirigami.Units.iconSizes.small; height: width }
+            }
+        }
+        Flow {
+            Layout.fillWidth: true; spacing: Kirigami.Units.smallSpacing
+            QQC2.Button { text: i18n("Choose Your Own Color…"); icon.name: "color-picker"; onClicked: secici.open() }
+            QQC2.Button { text: i18n("Take It from My Wallpaper"); icon.name: "preferences-desktop-wallpaper"; onClicked: sayfa.uygula("renk", "duvar") }
         }
 
         // ---- day and night ----
@@ -153,8 +171,8 @@ KCM.SimpleKCM {
         GridLayout {
             columns: 1; rowSpacing: 0
             Repeater {
-                model: [{ id: "simge", ad: i18n("Icons") }, { id: "karo", ad: i18n("Icons of other applications: seat them on a leaf") }, { id: "gtk", ad: i18n("Shapes in GTK applications such as GIMP and Inkscape") }, { id: "imlec", ad: i18n("Mouse cursor") }, { id: "yazi", ad: i18n("Font") }, { id: "duvar", ad: i18n("Wallpaper and lock screen picture") }, { id: "hareket", ad: i18n("Window open and close motion") }]
-                QQC2.Switch { required property var modelData; text: modelData.ad; checked: sayfa.d[modelData.id] ?? true; enabled: modelData.id !== "karo" || (sayfa.d.simge ?? true); onToggled: sayfa.uygula(modelData.id, checked ? "ac" : "kapat") }
+                model: [{ id: "simge", ad: i18n("Icons") }, { id: "karo", ad: i18n("Icons of other applications: seat them on a leaf") }, { id: "gtk", ad: i18n("Shapes in GTK applications such as GIMP and Inkscape") }, { id: "imlec", ad: i18n("Mouse cursor") }, { id: "yazi", ad: i18n("Font") }, { id: "duvar", ad: i18n("Wallpaper and lock screen picture") }, { id: "hareket", ad: i18n("Window open and close motion") }, { id: "ses", ad: i18n("Notification and system sounds") }, { id: "menu", ad: i18n("Launcher; your favorites stay the same") }, { id: "parca", ad: i18n("Clock, calendar, weather and music on the desktop") }, { id: "editor", ad: i18n("VS Code, Cursor, VSCodium and Windsurf") }]
+                QQC2.Switch { required property var modelData; text: modelData.ad; checked: sayfa.d[modelData.id] ?? false; enabled: modelData.id !== "karo" || (sayfa.d.simge ?? true); onToggled: sayfa.uygula(modelData.id, checked ? "ac" : "kapat") }
             }
         }
 
@@ -164,6 +182,12 @@ KCM.SimpleKCM {
         Item { Layout.preferredHeight: Kirigami.Units.largeSpacing }
     }
 
+    Pencereler.ColorDialog {
+        id: secici
+        title: i18n("Choose Your Own Color")
+        selectedColor: sayfa.d.ozel?.renk ?? sayfa.tonlar.vurgu
+        onAccepted: sayfa.uygula("renk", String(selectedColor).slice(-6))
+    }
     Kirigami.PromptDialog {
         id: tasiSorusu
         preferredWidth: Kirigami.Units.gridUnit * 26

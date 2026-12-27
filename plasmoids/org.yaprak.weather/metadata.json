@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Muse" }],
+        "Category": "Environment and Weather",
+        "Description": "Now, the next hours and five days, drawn with leaves",
+        "Description[tr]": "Şimdi, sonraki saatler ve beş gün; yapraklarla çizilmiş",
+        "Icon": "weather-few-clouds",
+        "Id": "org.yaprak.weather",
+        "License": "GPL-2.0-or-later",
+        "Name": "Yaprak Weather",
+        "Name[tr]": "Yaprak Hava Durumu",
+        "Version": "1.4"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

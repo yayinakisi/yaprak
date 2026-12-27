@@ -4,6 +4,7 @@
 import os,sys,json,math,shutil
 import cairocffi as C, numpy as np, cv2
 from palette import *
+from scene import shades, SCENE
 W,H=3840,2160
 def leafpath(c,x,y,w,h,R,r,flip=False):
     a=(r,R,r,R) if flip else (R,r,R,r)
@@ -11,13 +12,6 @@ def leafpath(c,x,y,w,h,R,r,flip=False):
 def F(h): return tuple(v/255 for v in rgb(h))
 def surf(): return C.ImageSurface(C.FORMAT_ARGB32,W,H)
 def arr(s): return np.frombuffer(s.get_data(),np.uint8).reshape(H,W,4)
-def shades(p):
-    a,v,w,hd,ink=p['accent'],p['view'],p['window'],p['header'],p['ink']
-    if p['dark']:
-        d=ALL[(p['id'],False)]['accent']; base=mix(v,a,.05); return dict(bg0=mix(v,'#000000',.25),bg1=mix(v,a,.10),leaves=[mix(v,a,.13),mix(v,a,.24),mix(v,d,.72) if p['id']!='grafit' else mix(v,a,.20),mix(d,a,.22) if p['id']!='grafit' else mix(v,a,.34),mix(v,a,.80)],sh=.62)
-    return dict(bg0=mix(w,a,.16),bg1=mix(w,'#FFFFFF',.45),leaves=[mix(w,a,.26),mix(w,a,.10),a,mix(w,'#FFFFFF',.70),mix(a,ink,.30)],sh=.34)
-# x,y,w,h,R,flip,shade,contours
-SCENE=[(2050,-700,2500,1900,1050,False,0,1),(-420,900,2100,1900,980,True,1,1),(1240,520,1750,2100,900,False,2,1),(2360,900,1900,1700,860,True,3,1),(2790,330,760,760,400,False,4,0)]
 def draw(p,out):
     s=shades(p); dk=p['dark']
     # background: slow diagonal gradient in float, then dithered by grain

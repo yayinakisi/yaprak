@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4
+
+- A launcher of its own: type and it searches, one favorite is the big leaf, the letters jump through the list. It uses the same favorites as KDE's launcher, so nothing has to be set up again. `yaprak menu off` brings your old launcher back.
+- Desktop widgets: clock, calendar, weather and music. They also work in a panel and move to the right place when the panel layout changes.
+- Your own color: pick any color, or let Yaprak take one from your wallpaper, and it draws the whole theme for it, day and night, in a few seconds.
+- Themes for VS Code, VSCodium, Cursor and Windsurf that follow the color and the mode of the desktop, and a theme file for Telegram.
+- Notification and system sounds.
+- Removing Yaprak keeps a wallpaper you have chosen yourself in the meantime.
+
 ## 1.3
 
 - The two panels of "Islands" and "Top and left" can no longer touch or overlap. A flexible spacer that moved along stretched one of them across the screen, and many pinned apps pushed the left panel into the top one. Now each panel has its own share and the task manager shrinks its entries when it runs out of room. Updating repairs panels made with an earlier version.

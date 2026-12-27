@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Muse" }],
+        "Category": "Application Launchers",
+        "Description": "Search first, your favorites as leaves of different sizes, every application one letter away",
+        "Description[tr]": "Önce arama, farklı boyda yapraklarda sık kullandıkların, tek harf uzağında bütün uygulamalar",
+        "Icon": "start-here-kde-symbolic",
+        "Id": "org.yaprak.menu",
+        "License": "GPL-2.0-or-later",
+        "Name": "Yaprak Menu",
+        "Name[tr]": "Yaprak Menüsü",
+        "Version": "1.4"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": ["org.kde.plasma.launchermenu"]
+}
