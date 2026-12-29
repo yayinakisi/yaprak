@@ -14,22 +14,54 @@
 
 ### Description
 
-Yaprak means “leaf” in Turkish. Choose from ten colors, each with a light Day and a dark Night version. A leaf turns as Plasma starts and marks the selected window when you press Alt+Tab.
+Yaprak gives KDE Plasma ten colors, each with a light Day and a dark Night version. The full GitHub edition adds a Yaprak page to System Settings. Switch between all 20 themes, pick a custom color, schedule day and night modes, and change your panel layout in one place.
 
-Each ZIP installs one global theme with its color palette, splash screen, Alt+Tab switcher and optional left panel. For example, choose Yaprak-Cobalt-Night-1.4.zip for dark blue. Tested on Fedora 45 with Plasma 6.8.4.
+**Full installation from GitHub (recommended)**
 
-To keep your panels, apply only the appearance settings. Applying the desktop layout replaces your current layout with a single panel on the left.
+1. Open [Yaprak 1.4 on GitHub](https://github.com/yayinakisi/yaprak/releases/tag/v1.4) and download `yaprak-1.4.tar.gz` under **Assets**. The “Source code” archives are for developers.
 
-The desktop screenshots show the full GitHub edition. It adds matching wallpapers, icons, Plasma styles, window decorations, cursors and widgets, plus a Yaprak page in System Settings for custom colors, automatic switching and more panel layouts.
-https://github.com/yayinakisi/yaprak/releases/latest
+2. Open a terminal in the folder containing the download. Run these commands one at a time as your regular user, without sudo. The package is ready to install, so you can skip `build.sh`.
 
-Türkçe
+```
+tar -xzf yaprak-1.4.tar.gz
+cd yaprak-1.4
+./install.sh
+```
 
-Yaprak’ın on renginden birini seçip gündüz (Day) veya gece (Night) sürümünü kurabilirsin. Plasma açılırken dönen yaprak, Alt+Tab ile geçiş yaparken seçili pencereyi işaretler.
+3. Choose a color, Day or Night, and a panel layout. Select 0 to keep your current panel. When the installer finishes, log out and back in.
 
-Her ZIP tek bir genel tema içerir. Renk paleti, açılış ekranı, Alt+Tab pencere seçicisi ve isteğe bağlı sol panel pakete dahildir. Koyu mavi için örneğin Yaprak-Cobalt-Night-1.4.zip dosyasını seç. Fedora 45 üzerinde Plasma 6.8.4 ile denendi.
+4. Open **System Settings → Appearance & Style → Yaprak** or search for “Yaprak Settings” in the launcher.
 
-Panellerini korumak için yalnızca görünüm ayarlarını uygula. Masaüstü düzenini de seçersen mevcut düzenin yerine solda tek panel gelir.
+The full edition requires Plasma 6.8 or newer, plasma-union and aurorae. On Fedora, the installer may ask for your password to install missing packages. The prebuilt settings module is for x86_64. Tested on Fedora 45 with Plasma 6.8.4.
 
-Masaüstü ekran görüntüleri GitHub’daki tam sürümü gösteriyor. Bu sürümde duvar kâğıtları, simgeler, Plasma stilleri, pencere çerçeveleri, imleçler ve araçlar da var. Sistem Ayarları’ndaki Yaprak sayfasından kendi rengini seçebilir, otomatik geçişi ve farklı panel düzenlerini ayarlayabilirsin.
-https://github.com/yayinakisi/yaprak/releases/latest
+**Single theme from KDE Store**
+
+Choose one ZIP in Files for a color palette, splash screen, Alt+Tab switcher and optional left panel. Apply only the appearance settings to keep your panels. The Yaprak settings page and the matching icons, wallpapers, widgets and Plasma styles shown in the desktop screenshots come with the full GitHub edition.
+
+---
+
+**Türkçe**
+
+Yaprak, KDE Plasma için on rengin gündüz ve gece sürümlerini sunar. GitHub’daki tam sürümü kurduğunda Sistem Ayarları’na Yaprak sayfası eklenir. Buradan 20 tema arasında geçiş yapabilir, kendi rengini seçebilir, gündüz ve gece geçişlerini zamanlayabilir ve panel düzenini değiştirebilirsin.
+
+**GitHub’dan tam kurulum (önerilen)**
+
+1. [GitHub’daki Yaprak 1.4 sayfasını](https://github.com/yayinakisi/yaprak/releases/tag/v1.4) aç ve **Assets** bölümünden `yaprak-1.4.tar.gz` dosyasını indir. “Source code” arşivleri geliştiriciler içindir.
+
+2. Dosyayı indirdiğin klasörde bir terminal aç. Aşağıdaki komutları kendi kullanıcı hesabınla, sudo kullanmadan sırayla çalıştır. Paket kuruluma hazır olduğu için `build.sh` çalıştırmana gerek yok.
+
+```
+tar -xzf yaprak-1.4.tar.gz
+cd yaprak-1.4
+./install.sh
+```
+
+3. Rengini, gündüz veya gece görünümünü ve panel düzenini seç. Mevcut panelini korumak için 0’ı seç. Kurulum bitince oturumu kapatıp yeniden aç.
+
+4. **Sistem Ayarları → Görünüş ve Biçem → Yaprak** yolunu izle veya uygulama menüsünde “Yaprak Ayarları” diye ara.
+
+Tam sürüm için Plasma 6.8 veya üstü, plasma-union ve aurorae gerekir. Fedora’da kurulum betiği eksik paketleri kurmak için parolanı isteyebilir. Hazır ayarlar modülü x86_64 içindir. Fedora 45 üzerinde Plasma 6.8.4 ile denendi.
+
+**KDE Store’dan tek tema**
+
+Files sekmesindeki her ZIP bir renk paleti, açılış ekranı, Alt+Tab pencere seçicisi ve isteğe bağlı sol panel içerir. Panellerini korumak için yalnızca görünüm ayarlarını uygula. Yaprak ayar sayfası ve masaüstü görsellerindeki simgeler, duvar kâğıtları, araçlar ve Plasma stilleri GitHub’daki tam sürümle gelir.
