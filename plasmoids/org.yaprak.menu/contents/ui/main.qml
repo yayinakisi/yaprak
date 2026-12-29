@@ -47,7 +47,8 @@ PlasmoidItem {
     }
     signal queryRequested(string query)
     readonly property Kicker.RecentUsageModel recentModel: Kicker.RecentUsageModel { favoritesModel: applet.rootModel.favoritesModel }
-    readonly property Kicker.SystemModel systemModel: Kicker.SystemModel { favoritesModel: applet.rootModel.systemFavoritesModel }
+    // SystemModel owns its favorites. RootModel can return null until its first refresh.
+    readonly property Kicker.SystemModel systemModel: Kicker.SystemModel {}
     readonly property Item dragSource: Item {
         Drag.dragType: Drag.Automatic
         Drag.supportedActions: Qt.CopyAction | Qt.LinkAction | Qt.MoveAction

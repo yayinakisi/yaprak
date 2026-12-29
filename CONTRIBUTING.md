@@ -9,6 +9,15 @@ The repository contains only sources. `dist/` and `release/` are generated and n
 
 The packages needed on Fedora are listed at the top of `build.sh`.
 
+## KDE Store
+
+After either build, run `python3 store/build.py` and `python3 store/check.py`.
+The preview renderer uses DejaVu Sans. The separate `yaprak-kde-store` CI artifact
+contains the individual downloads. These are never attached to the installer release.
+See [Store packaging and local testing](store/README.md).
+
+## Source layout
+
 | Folder | |
 |---|---|
 | `theme/palette.py` | every color. `python3 palette.py` checks the contrast of all pairs |

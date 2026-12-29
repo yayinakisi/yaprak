@@ -19,7 +19,7 @@ jobs:
           dnf -y --disablerepo='*updates*' --disablerepo='*openh264*' --setopt=install_weak_deps=False
           install --allowerasing git tar gzip gh
           python3-numpy python3-opencv python3-pillow python3-cairocffi python3-cairosvg python3-fonttools
-          xcursorgen vorbis-tools gettext cmake gcc-c++ extra-cmake-modules
+          xcursorgen vorbis-tools gettext dejavu-sans-fonts cmake gcc-c++ extra-cmake-modules
           kf6-kcmutils-devel kf6-kcoreaddons-devel kf6-kconfig-devel kf6-ki18n-devel
       - uses: actions/checkout@v7
       - run: ./build.sh
@@ -38,3 +38,12 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" --draft --title "Yaprak ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md release/*.tar.gz release/*.sha256
           fi
+      - name: Package and check KDE Store downloads
+        run: |
+          python3 store/build.py
+          python3 store/check.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: yaprak-kde-store
+          path: release/kde-store-*/
+          if-no-files-found: error

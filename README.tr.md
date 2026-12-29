@@ -2,7 +2,7 @@
 
 KDE Plasma 6.8 ve üstü için bir tema ailesi: 10 renk, her birinin gündüz ve gece hali, Sistem Ayarları'nda da kendi sayfası var.
 
-[English](README.md)
+[English](README.md) · [KDE Store](https://store.kde.org/p/2385743/)
 
 ![Yaprak Kobalt Gece](docs/night.jpg)
 
@@ -19,6 +19,14 @@ Tek bir renkten üretilmiş dört tema:
 ![Dört ayrı kendi rengin](docs/own-color.jpg)
 
 ## Kurulum
+
+### KDE Store’dan tek tema
+
+[Yaprak - Day and Night](https://store.kde.org/p/2385743/) sayfasında **Files** sekmesini aç. İstediğin rengin gündüz (Day) veya gece (Night) ZIP dosyasını seç. Her ZIP renk paletini, açılış ekranını, Alt+Tab pencere seçicisini ve isteğe bağlı sol paneli içerir. Mevcut panellerini korumak için yalnızca görünüm ayarlarını uygula.
+
+### GitHub’dan tam sürüm
+
+Sistem Ayarları’ndaki Yaprak sayfası, otomatik geçiş, özel renkler ve yukarıdaki görsellerde yer alan simgeler, duvar kâğıtları ve araçlar için tam sürümü kur.
 
 [Releases sayfasından](../../releases) `yaprak-1.4.tar.gz` dosyasını indir, sonra:
 

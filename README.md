@@ -2,7 +2,7 @@
 
 A theme family for KDE Plasma 6.8 and newer: 10 colors, each with a day and a night version, plus its own page in System Settings. *Yaprak* (yah-PRAHK) is Turkish for *leaf*.
 
-[Türkçe](README.tr.md)
+[Türkçe](README.tr.md) · [KDE Store](https://store.kde.org/p/2385743/)
 
 ![Yaprak Cobalt Night](docs/night.jpg)
 
@@ -19,6 +19,14 @@ Four themes made from a single color each:
 ![Four own colors](docs/own-color.jpg)
 
 ## Install
+
+### One theme from the KDE Store
+
+Open [Yaprak - Day and Night](https://store.kde.org/p/2385743/) and choose a color and a Day or Night ZIP under **Files**. Each ZIP includes the color palette, splash screen, Alt+Tab switcher and an optional left panel. Apply only the appearance settings to keep your existing panels.
+
+### Full version from GitHub
+
+For the Yaprak page in System Settings, automatic switching, custom colors and the matching icons, wallpapers and widgets shown above, use the full installer.
 
 Download `yaprak-1.4.tar.gz` from the [Releases page](../../releases), then:
 
