@@ -50,14 +50,14 @@ def seltone(p,lch):
         c=ok(i/100,min(lch[1]*(1.32 if p['dark'] else 1.08),.19) if lch[1]>.03 else lch[1],lch[2]); t,g=cr(p['onaccent'],c),cr(p['ink'],c)
         if t>=4.6 and cr(c,p['view'])>=1.7 and (best is None or min(g,3.6)>best[0]+.02 or (abs(min(g,3.6)-best[0])<=.02 and cr(c,p['accent'])>best[2])): best=(min(g,3.6),c,cr(c,p['accent']))
     return best[1]
-def make(fid,dark):
+def make(fid,dark,*,accent=None):
     tr,en,H,k,la,da,nh=FAMILY[fid]; n=lambda L,C:ok(L,C*k,H); p={'id':fid,'tr':tr,'en':en,'dark':dark}
     if dark:
         p.update(window=n(.238,.020),window2=n(.262,.022),view=n(.192,.016),view2=n(.212,.018),header=n(.275,.024),header2=n(.258,.021),
                  button=n(.318,.028),button2=n(.36,.032),line=n(.43,.034),ink=n(.945,.010))
         bgs=[p['window'],p['view'],p['header'],p['button']]; s=+.01
         p['sub']=push(.70,.026*k,H,bgs,4.6,s)
-        p['accent']=push(*da,[p['view'],p['window'],p['header']],5.2,s)
+        p['accent']=accent.upper() if accent else push(*da,[p['view'],p['window'],p['header']],5.2,s)
         p['neg']=push(.72,.17,nh,bgs,4.6,s);p['neu']=push(.77,.13,58,bgs,4.6,s);p['pos']=push(.77,.14,152,bgs,4.6,s);p['link']=push(.76,.11,250,bgs,4.6,s);p['visited']=push(.76,.11,310,bgs,4.6,s)
         p['negbg']=mix(p['view'],p['neg'],.22);p['neubg']=mix(p['view'],p['neu'],.22);p['posbg']=mix(p['view'],p['pos'],.20)
     else:
@@ -65,12 +65,15 @@ def make(fid,dark):
                  button=n(.977,.006),button2=n(.948,.012),line=n(.755,.028),ink=n(.235,.034))
         bgs=[p['window'],p['view'],p['header'],p['button']]; s=-.01
         p['sub']=push(.50,.034*k,H,bgs,4.6,s)
-        p['accent']=push(*la,[p['view'],p['window']],3.0 if fid=='mercan' else 4.6,s)
+        p['accent']=accent.upper() if accent else push(*la,[p['view'],p['window']],3.0 if fid=='mercan' else 4.6,s)
         p['neg']=push(.52,.20,nh,bgs,4.6,s);p['neu']=push(.54,.14,52,bgs,4.6,s);p['pos']=push(.50,.13,152,bgs,4.6,s);p['link']=push(.50,.17,258,bgs,4.6,s);p['visited']=push(.48,.17,310,bgs,4.6,s)
         p['negbg']=mix(p['view'],p['neg'],.16);p['neubg']=mix(p['view'],p['neu'],.18);p['posbg']=mix(p['view'],p['pos'],.16)
-    white,dk=ok(.995,.002,H),ok(.17,.03*k,H)
+    # For arbitrary RGB fills, pure black or white always gives at least 4.5:1.
+    white,dk=('#FFFFFF','#000000') if accent else (ok(.995,.002,H),ok(.17,.03*k,H))
     p['onaccent']=white if cr(white,p['accent'])>=cr(dk,p['accent']) else dk
-    p['acctext']=p['accent'] if cr(p['accent'],p['window'])>=4.5 else push(*la,[p['view'],p['window'],p['header'],p['button']],4.6,-.01)
+    # Colored text sits on the app surfaces, not on the accent fill.
+    readable = min(cr(p['accent'],bg) for bg in bgs) if accent else cr(p['accent'],p['window'])
+    p['acctext']=p['accent'] if readable>=4.5 else push(*(da if dark else la),bgs,4.6,s)
     p['accent2']=mix(p['accent'],p['view'],.28)
     p['selfile']=seltone(p,da if dark else la)
     return p

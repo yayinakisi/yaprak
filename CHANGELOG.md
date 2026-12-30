@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5
+
+- Your custom accent now keeps the exact RGB color you picked in both Day and Night, including the panel and folder icons. Text colors adapt for readability.
+- Canceling the color picker leaves your saved color ready for the next time you open it.
+- Two-line file and folder names in Dolphin and on the desktop have consistent spacing, including names with a dot, dash or underscore.
+- The Yaprak settings page reports an error if Plasma fails to apply a theme.
+
+These fixes ship in the full installer. The standalone KDE Store themes keep their existing palettes.
+
 ## 1.4
 
 - A launcher of its own: type and it searches, one favorite is the big leaf, the letters jump through the list. It uses the same favorites as KDE's launcher, so nothing has to be set up again. `yaprak menu off` brings your old launcher back.

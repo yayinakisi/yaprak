@@ -10,7 +10,7 @@
         "License": "GPL-2.0-or-later",
         "Name": "Yaprak Calendar",
         "Name[tr]": "Yaprak Takvim",
-        "Version": "1.4"
+        "Version": "1.5"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }

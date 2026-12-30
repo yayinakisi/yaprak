@@ -15,7 +15,7 @@ def lch(h):
     L=.2104542553*l+.7936177850*m-.0040720468*s; a=1.9779984951*l-2.4285922050*m+.4505937099*s; b=.0259040371*l+.7827717662*m-.8086757660*s
     return L,math.hypot(a,b),math.degrees(math.atan2(b,a))%360
 def family(color):
-    """The chosen color gives hue and strength. Its lightness is only a wish: the palette moves it until text is readable."""
+    """Derive the surface tints and readable text tones. The accent itself stays in sRGB."""
     L,C,H=lch(color)
     if C<.02: return ('Kendi Rengin','Your Color',H if C>.004 else 260,.12,(.28,min(C,.01),H),(.93,min(C,.006),H),25)
     c=min(C,.24); k=.40+.45*min(1,c/.15)
@@ -35,7 +35,7 @@ def wallpapers(out,ID,tool,scene):
     meta(pair,f'Yaprak-{ID}','(Day and Night)','(Gündüz ve Gece)'); return True
 def main(color,data,state,ID,tool):
     palette.FAMILY.clear(); palette.FAMILY[ID]=family(color); palette.ALL.clear()
-    for d in (False,True): palette.ALL[(ID,d)]=palette.make(ID,d)
+    for d in (False,True): palette.ALL[(ID,d)]=palette.make(ID,d,accent=color)
     import schemes, gen_deco, gen_lnf, gen_editor, scene
     tmp=os.path.join(state,'ozel-yeni'); shutil.rmtree(tmp,ignore_errors=True); os.makedirs(tmp)
     schemes.write(tmp,shared=False); gen_deco.write(tmp); gen_lnf.write(tmp,shared=False)
@@ -43,7 +43,8 @@ def main(color,data,state,ID,tool):
     base,mine=f'{data}/plasma/desktoptheme/yaprak-turkuaz',f'{tmp}/plasma/desktoptheme/yaprak-{ID}'
     shutil.copytree(base,mine); tr,en=palette.FAMILY[ID][:2]
     open(f'{mine}/colors','w').write(schemes.scheme(schemes.shell(ID),f'Yaprak {tr}',f'Yaprak {en}',shell=True))
-    m=json.load(open(f'{mine}/metadata.json')); m['KPlugin'].update({'Id':f'yaprak-{ID}','Name':f'Yaprak {en}','Name[tr]':f'Yaprak {tr}'}); json.dump(m,open(f'{mine}/metadata.json','w'),ensure_ascii=False,indent=1)
+    m=json.load(open(f'{mine}/metadata.json')); m['KPlugin'].update({'Id':f'yaprak-{ID}','Name':f'Yaprak {en}','Name[tr]':f'Yaprak {tr}',
+        'Description':f'Yaprak shell, {en}', 'Description[tr]':f'Yaprak kabuğu, {tr}'}); json.dump(m,open(f'{mine}/metadata.json','w'),ensure_ascii=False,indent=1)
     gen_editor.write(tmp,own=True)
     walls=tool!='-' and wallpapers(tmp,ID,tool,scene)
     if not walls:   # the desktop keeps its picture

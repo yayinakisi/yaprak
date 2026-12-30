@@ -12,7 +12,7 @@ Copyright 2026 Muse, except where noted. The full texts are in [`LICENSES/`](LIC
 | Window open and close effect (`kwin/effects/yaprak`) | GPL-2.0-or-later | derived from KWin's Scale effect, © Vlad Zahorodnii |
 | Kate color themes, editor extension and its color themes, Telegram themes | MIT | original |
 | Sounds | CC-BY-SA-4.0 | original, computed by `theme/gen_sound.py` |
-| Hanken Grotesk font | OFL-1.1 | © The Hanken Grotesk Project Authors |
+| Hanken Grotesk font | OFL-1.1 | © The Hanken Grotesk Project Authors. Yaprak adds a zero-width space (U+200B) to the bundled copies at build time. |
 
 The icon tiles of other applications are made on each computer from the icons installed there. Yaprak does not contain or distribute them; they stay under the license of their owners.
 

@@ -21,7 +21,7 @@ echo "== widgets"
 plasmoids/assemble.sh dist/share/plasma/plasmoids
 rm -rf cursors-tmp
 mkdir -p dist/share/fonts/yaprak dist/share/yaprak dist/share/applications dist/share/icons/hicolor/scalable/apps
-cp theme/fonts/* dist/share/fonts/yaprak/
+python3 theme/gen_fonts.py
 cp shell/panel.js shell/panel-options.js shell/panel-tidy.js shell/widgets.js dist/share/yaprak/
 # the part of the generator that draws your own color on your computer
 ( cd theme; cp own.py palette.py schemes.py scene.py svg.py gen_deco.py gen_lnf.py gen_editor.py ../dist/share/yaprak/uret/ )

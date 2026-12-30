@@ -23,6 +23,8 @@ jobs:
           kf6-kcmutils-devel kf6-kcoreaddons-devel kf6-kconfig-devel kf6-ki18n-devel
       - uses: actions/checkout@v7
       - run: ./build.sh
+      - name: Check custom colors and filename spacing
+        run: python3 tests/test_release.py
       - uses: actions/upload-artifact@v7
         with:
           name: yaprak

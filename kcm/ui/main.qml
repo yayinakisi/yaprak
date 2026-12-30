@@ -93,7 +93,15 @@ KCM.SimpleKCM {
         }
         Flow {
             Layout.fillWidth: true; spacing: Kirigami.Units.smallSpacing
-            QQC2.Button { text: i18n("Choose Your Own Color…"); icon.name: "color-picker"; onClicked: secici.open() }
+            QQC2.Button {
+                text: i18n("Choose Your Own Color…")
+                icon.name: "color-picker"
+                onClicked: {
+                    // The native dialog updates selectedColor even when the user cancels.
+                    secici.selectedColor = sayfa.d.ozel?.renk ?? sayfa.tonlar.vurgu
+                    secici.open()
+                }
+            }
             QQC2.Button { text: i18n("Take It from My Wallpaper"); icon.name: "preferences-desktop-wallpaper"; onClicked: sayfa.uygula("renk", "duvar") }
         }
 
@@ -185,7 +193,6 @@ KCM.SimpleKCM {
     Pencereler.ColorDialog {
         id: secici
         title: i18n("Choose Your Own Color")
-        selectedColor: sayfa.d.ozel?.renk ?? sayfa.tonlar.vurgu
         onAccepted: sayfa.uygula("renk", String(selectedColor).slice(-6))
     }
     Kirigami.PromptDialog {

@@ -28,11 +28,11 @@ Tek bir renkten üretilmiş dört tema:
 
 Sistem Ayarları’ndaki Yaprak sayfası, otomatik geçiş, özel renkler ve yukarıdaki görsellerde yer alan simgeler, duvar kâğıtları ve araçlar için tam sürümü kur.
 
-[Releases sayfasından](../../releases) `yaprak-1.4.tar.gz` dosyasını indir, sonra:
+[Releases sayfasından](../../releases) `yaprak-1.5.tar.gz` dosyasını indir, sonra:
 
 ```bash
-tar xzf yaprak-1.4.tar.gz
-cd yaprak-1.4
+tar xzf yaprak-1.5.tar.gz
+cd yaprak-1.5
 ./install.sh
 ```
 
@@ -63,7 +63,7 @@ Aynı işler komutla:
 yaprak                        # şu anki durum ve bütün seçenekler
 yaprak kobalt gece
 yaprak otomatik aç
-yaprak renk #3A7BD5           # kendi renginden tema; "duvar" ya da bir resim dosyası da olur
+yaprak renk "#3A7BD5"           # kendi renginden tema; "duvar" ya da bir resim dosyası da olur
 yaprak panel üst-alt          # sol sağ alt üst üst-alt üst-sol adalar
 yaprak panel --yüzen --gizle=çekil --ince
 yaprak panel geri-al

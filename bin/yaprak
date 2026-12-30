@@ -537,6 +537,10 @@ apply_theme() { # color mode
     oto="$(kr --file kdeglobals --group KDE --key AutomaticLookAndFeel)"; [ -n "$OTO" ] && oto="$OTO"
     [ -z "$OTO" ] && [ -n "$M" ] && [ "$oto" = true ] && { oto=false; say "Automatic mode was turned off because you chose a mode yourself. To turn it on again: yaprak auto on" "Otomatik geçiş kapandı, çünkü modu kendin seçtin. Yeniden açmak için: yaprak otomatik aç"; }
     plasma-apply-lookandfeel -a "$k" 2>&1 | grep -v -i xrdb
+    if [ "${PIPESTATUS[0]}" -ne 0 ] || [ "$(current_theme)" != "$r $m" ]; then
+        say "Plasma could not apply the theme." "Plasma temayı uygulayamadı."
+        return 1
+    fi
     # applying a global theme live does not change the wallpaper
     if part_on duvar && [ -d "$DATA/wallpapers/Yaprak-$r-$m" ]; then apply_wallpaper "$r" "$m" "$oto"; fi
     # coming from another theme the panel keeps cached colors; refresh the style once
