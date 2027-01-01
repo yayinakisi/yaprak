@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6
+
+- The Alt+Tab switcher now resizes when you open or close windows. It adds rows on narrow screens and shrinks again when fewer windows are open. This fixes [#1](https://github.com/yayinakisi/yaprak/issues/1) in the full installer and all 20 KDE Store themes.
+
 ## 1.5
 
 - Your custom accent now keeps the exact RGB color you picked in both Day and Night, including the panel and folder icons. Text colors adapt for readability.

@@ -28,11 +28,11 @@ Open [Yaprak - Day and Night](https://store.kde.org/p/2385743/) and choose a col
 
 For the Yaprak page in System Settings, automatic switching, custom colors and the matching icons, wallpapers and widgets shown above, use the full installer.
 
-Download `yaprak-1.5.tar.gz` from the [Releases page](../../releases), then:
+Download `yaprak-1.6.tar.gz` from the [Releases page](../../releases), then:
 
 ```bash
-tar xzf yaprak-1.5.tar.gz
-cd yaprak-1.5
+tar xzf yaprak-1.6.tar.gz
+cd yaprak-1.6
 ./install.sh
 ```
 

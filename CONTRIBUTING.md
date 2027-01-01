@@ -9,6 +9,16 @@ The repository contains only sources. `dist/` and `release/` are generated and n
 
 The packages needed on Fedora are listed at the top of `build.sh`.
 
+## Testing the window switcher
+
+After either build, run the following with `qt6-qtdeclarative-devel` and
+`libplasma` installed on Fedora. The test reopens one Plasma dialog with
+different window counts and checks that it grows and shrinks.
+
+```bash
+QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software qmltestrunner-qt6 -import tests/switcher -input tests/switcher
+```
+
 ## KDE Store
 
 After either build, run `python3 store/build.py` and `python3 store/check.py`.

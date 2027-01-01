@@ -10,7 +10,7 @@
         "License": "GPL-2.0-or-later",
         "Name": "Yaprak Clock",
         "Name[tr]": "Yaprak Saat",
-        "Version": "1.5"
+        "Version": "1.6"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }

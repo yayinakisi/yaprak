@@ -18,13 +18,13 @@ Yaprak gives KDE Plasma ten colors, each with a light Day and a dark Night versi
 
 **Full installation from GitHub (recommended)**
 
-1. Open [Yaprak 1.5 on GitHub](https://github.com/yayinakisi/yaprak/releases/tag/v1.5) and download `yaprak-1.5.tar.gz` under **Assets**. The “Source code” archives are for developers.
+1. Open [Yaprak 1.6 on GitHub](https://github.com/yayinakisi/yaprak/releases/tag/v1.6) and download `yaprak-1.6.tar.gz` under **Assets**. The “Source code” archives are for developers.
 
 2. Open a terminal in the folder containing the download. Run these commands one at a time as your regular user, without sudo. The package is ready to install, so you can skip `build.sh`.
 
 ```
-tar -xzf yaprak-1.5.tar.gz
-cd yaprak-1.5
+tar -xzf yaprak-1.6.tar.gz
+cd yaprak-1.6
 ./install.sh
 ```
 
@@ -46,13 +46,13 @@ Yaprak, KDE Plasma için on rengin gündüz ve gece sürümlerini sunar. GitHub�
 
 **GitHub’dan tam kurulum (önerilen)**
 
-1. [GitHub’daki Yaprak 1.5 sayfasını](https://github.com/yayinakisi/yaprak/releases/tag/v1.5) aç ve **Assets** bölümünden `yaprak-1.5.tar.gz` dosyasını indir. “Source code” arşivleri geliştiriciler içindir.
+1. [GitHub’daki Yaprak 1.6 sayfasını](https://github.com/yayinakisi/yaprak/releases/tag/v1.6) aç ve **Assets** bölümünden `yaprak-1.6.tar.gz` dosyasını indir. “Source code” arşivleri geliştiriciler içindir.
 
 2. Dosyayı indirdiğin klasörde bir terminal aç. Aşağıdaki komutları kendi kullanıcı hesabınla, sudo kullanmadan sırayla çalıştır. Paket kuruluma hazır olduğu için `build.sh` çalıştırmana gerek yok.
 
 ```
-tar -xzf yaprak-1.5.tar.gz
-cd yaprak-1.5
+tar -xzf yaprak-1.6.tar.gz
+cd yaprak-1.6
 ./install.sh
 ```
 

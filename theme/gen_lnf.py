@@ -130,6 +130,9 @@ KWin.TabBoxSwitcher {
 
         mainItem: ColumnLayout {
             id: column
+            // KWin reuses this dialog. Keep its actual size in sync with the grid.
+            width: implicitWidth
+            height: implicitHeight
             readonly property int tileW: Kirigami.Units.gridUnit * 12
             readonly property int tileH: Math.round(tileW * 0.62)
             readonly property int gap: Kirigami.Units.largeSpacing

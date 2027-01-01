@@ -21,10 +21,20 @@ jobs:
           python3-numpy python3-opencv python3-pillow python3-cairocffi python3-cairosvg python3-fonttools
           xcursorgen vorbis-tools gettext dejavu-sans-fonts cmake gcc-c++ extra-cmake-modules
           kf6-kcmutils-devel kf6-kcoreaddons-devel kf6-kconfig-devel kf6-ki18n-devel
+          qt6-qtdeclarative-devel libplasma
       - uses: actions/checkout@v7
       - run: ./build.sh
       - name: Check custom colors and filename spacing
         run: python3 tests/test_release.py
+      - name: Check Alt+Tab resizing
+        timeout-minutes: 2
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          export HOME="$(mktemp -d)"
+          export XDG_RUNTIME_DIR="$HOME" DBUS_SESSION_BUS_ADDRESS="unix:path=$HOME/no-session"
+          qmltestrunner-qt6 -import tests/switcher -input tests/switcher
       - uses: actions/upload-artifact@v7
         with:
           name: yaprak
