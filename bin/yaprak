@@ -503,11 +503,21 @@ own_color() { # what: "#RRGGBB", duvar (wallpaper) or a picture
     own_clean "$STATE/ozel-eski" "$STATE/ozel-dosyalar"
 }
 
+switcher_follow() { # the window switcher has a new name whenever it changes; a choice made in System Settings moves along
+    local g k n
+    n="$(compgen -G "$DATA/kwin/tabbox/yaprak-*" | head -1)"; n="${n##*/}"; [ -n "$n" ] || return 0
+    for g in TabBox TabBoxAlternative; do
+        k="$(sed -n "/^\[$g\]\$/,/^\[/s/^LayoutName=//p" "$CONF/kwinrc" 2>/dev/null | head -1)"
+        case "$k" in yaprak|yaprak-*) [ -d "$DATA/kwin/tabbox/$k" ] || kw --file kwinrc --group "$g" --key LayoutName "$n";; esac
+    done
+}
+
 extras() { # what the switches say; used after installing and updating. "later": the launcher changes together with the panel
     local r
     if part_on karo && [ -x "$LIB/yaprak-tiles" ]; then tiles_run; tiles_watch on; fi
     if part_on gtk; then gtk_set on; fi
     if part_on ses; then sound_set on; fi
+    switcher_follow
     if part_on editor; then editor_set on; fi
     r="$(sed -n 's/.*"renk": *"\(#[0-9A-F]*\)".*/\1/p' "$STATE/ozel.json" 2>/dev/null)"   # redraw the own color with the new version
     if [ -n "$r" ] && own_make "$r" "$(own_id)" "$(compgen -G "$DATA/wallpapers/Yaprak-ozel*" >/dev/null && echo 1)"; then own_clean "$STATE/ozel-eski" "$STATE/ozel-dosyalar"; own_color_to_editors; fi

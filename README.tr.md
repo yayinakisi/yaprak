@@ -28,11 +28,11 @@ Tek bir renkten üretilmiş dört tema:
 
 Sistem Ayarları’ndaki Yaprak sayfası, otomatik geçiş, özel renkler ve yukarıdaki görsellerde yer alan simgeler, duvar kâğıtları ve araçlar için tam sürümü kur.
 
-[Releases sayfasından](../../releases) `yaprak-1.6.tar.gz` dosyasını indir, sonra:
+[Releases sayfasından](../../releases) `yaprak-1.7.tar.gz` dosyasını indir, sonra:
 
 ```bash
-tar xzf yaprak-1.6.tar.gz
-cd yaprak-1.6
+tar xzf yaprak-1.7.tar.gz
+cd yaprak-1.7
 ./install.sh
 ```
 

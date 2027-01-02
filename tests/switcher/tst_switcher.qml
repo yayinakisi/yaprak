@@ -1,13 +1,23 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import QtQuick
 import QtTest
+import Qt.labs.folderlistmodel
 
 TestCase {
     name: "WindowSwitcher"
     when: windowShown
 
+    // the folder's name changes with the switcher, see theme/gen_lnf.py
+    FolderListModel {
+        id: found
+        folder: Qt.resolvedUrl("../../dist/share/kwin/tabbox")
+        nameFilters: ["yaprak-*"]
+        showFiles: false
+    }
+
     function test_reopen() {
-        const component = Qt.createComponent("../../dist/share/kwin/tabbox/yaprak/contents/ui/main.qml")
+        tryCompare(found, "count", 1)
+        const component = Qt.createComponent(found.get(0, "fileUrl") + "/contents/ui/main.qml")
         compare(component.status, Component.Ready, component.errorString())
         const box = createTemporaryObject(component, this)
         verify(box)

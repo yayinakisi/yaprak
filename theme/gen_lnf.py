@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Muse
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Global themes, splash, window switcher, open/close animation."""
-import os,json,shutil
+import hashlib,os,json,shutil
 from palette import *
 SPLASH='''/*
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -238,6 +238,8 @@ KWin.TabBoxSwitcher {
     }
 }
 '''
+# KWin keeps a switcher it has loaded until the session ends. A name made from its text lets an update work at once.
+SWITCHER='yaprak-'+hashlib.sha1(SWITCH.encode()).hexdigest()[:6]
 EFFECT='''/*
     SPDX-FileCopyrightText: 2018, 2021 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -341,7 +343,7 @@ ButtonsOnRight=IAX
 BorderSize=Normal
 
 [kwinrc][WindowSwitcher]
-LayoutName=yaprak
+LayoutName={SWITCHER}
 
 [ksplashrc][KSplash]
 Theme={ids(fid,dk)}
@@ -354,8 +356,8 @@ Theme={ids(fid,dk)}
                 q=f'{previews}/{fid}-{"gece" if dk else "gunduz"}/{f}'
                 if os.path.exists(q): shutil.copy(q,f'{c}/previews/{f}')
     if not shared: return
-    r=f'{out}/kwin/tabbox/yaprak'; shutil.rmtree(r,ignore_errors=True); os.makedirs(f'{r}/contents/ui'); open(f'{r}/contents/ui/main.qml','w').write(SWITCH)
-    J({'KPackageStructure':'KWin/WindowSwitcher','KPlugin':{'Authors':[{'Name':'Muse'}],'Description':'Windows as leaves; the chosen one turns','Description[tr]':'Pencereler birer yaprak; seçilen döner','Id':'yaprak','License':'GPL-2.0-or-later','Name':'Yaprak','Version':'1.0.0'}},f'{r}/metadata.json')
+    r=f'{out}/kwin/tabbox/{SWITCHER}'; shutil.rmtree(r,ignore_errors=True); os.makedirs(f'{r}/contents/ui'); open(f'{r}/contents/ui/main.qml','w').write(SWITCH)
+    J({'KPackageStructure':'KWin/WindowSwitcher','KPlugin':{'Authors':[{'Name':'Muse'}],'Description':'Windows as leaves; the chosen one turns','Description[tr]':'Pencereler birer yaprak; seçilen döner','Id':SWITCHER,'License':'GPL-2.0-or-later','Name':'Yaprak','Version':'1.0.0'}},f'{r}/metadata.json')
     r=f'{out}/kwin/effects/yaprak'; shutil.rmtree(r,ignore_errors=True); os.makedirs(f'{r}/contents/code'); open(f'{r}/contents/code/main.js','w').write(EFFECT)
     J({'KPackageStructure':'KWin/Effect','KPlugin':{'Authors':[{'Name':'Muse'},{'Name':'Vlad Zahorodnii'}],'Category':'Window Open/Close Animation','Description':'Windows unfold from their accent corner','Description[tr]':'Pencereler renkli köşesinden açılır','EnabledByDefault':False,'Icon':'preferences-system-windows','Id':'yaprak','License':'GPL','Name':'Yaprak','Version':'1.0.0'},'X-KDE-Ordering':61,'X-KWin-Exclusive-Category':'toplevel-open-close-animation','X-Plasma-API':'javascript'},f'{r}/metadata.json')
 if __name__=='__main__': write(os.path.abspath('../dist/share'),os.path.abspath('previews'))

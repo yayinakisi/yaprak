@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Regression checks for the files shipped by build.sh."""
 import configparser
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -52,6 +53,17 @@ class ReleaseTests(unittest.TestCase):
         for group in ("Window", "Button", "View", "Header"):
             roles = cfg["Colors:" + group]
             self.assertGreaterEqual(palette.cr(color(roles["ForegroundActive"]), color(roles["BackgroundNormal"])), 4.5)
+
+    def test_switcher_name(self):
+        """KWin loads a changed switcher only under a new name, and every theme has to ask for that name."""
+        path, = (SHARE / "kwin/tabbox").iterdir()
+        digest = hashlib.sha1((path / "contents/ui/main.qml").read_bytes()).hexdigest()[:6]
+        self.assertEqual(path.name, "yaprak-" + digest)
+        self.assertEqual(json.loads((path / "metadata.json").read_text())["KPlugin"]["Id"], path.name)
+        defaults = sorted((SHARE / "plasma/look-and-feel").glob("*/contents/defaults*"))
+        self.assertTrue(defaults)
+        for file in defaults:
+            self.assertIn(f"[kwinrc][WindowSwitcher]\nLayoutName={path.name}\n", file.read_text(), file)
 
     def test_filename_breaks(self):
         fonts = sorted((ROOT / "theme/fonts").glob("*.ttf"))

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # System Settings > Appearance & Style > Yaprak
 cmake_minimum_required(VERSION 3.22)
-project(kcm_yaprak VERSION 1.6)
+project(kcm_yaprak VERSION 1.7)
 set(CMAKE_CXX_STANDARD 20)
 find_package(ECM 6.0 REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})

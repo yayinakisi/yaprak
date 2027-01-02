@@ -99,7 +99,8 @@ cp -a --no-preserve=ownership --remove-destination share/. "$DATA/" || fail "Cop
 # files of the previous version that no longer exist (only paths that contain "yaprak")
 grep -Fxv -f "$STATE/dosyalar" "$BEFORE" | while IFS= read -r f; do
     case "$f" in ""|/*|*..*) continue;; esac
-    case "$f" in *aprak*) unlink "${DATA:?}/${f:?}" 2>/dev/null;; esac
+    case "$f" in *aprak*) unlink "${DATA:?}/${f:?}" 2>/dev/null;; *) continue;; esac
+    d="${f%/*}"; while [[ "$d" == *aprak* ]] && rmdir "${DATA:?}/${d:?}" 2>/dev/null; do d="${d%/*}"; done   # rmdir stops at a folder that is not empty
 done
 unlink "$BEFORE"
 install -m 755 bin/yaprak "$HOME/.local/bin/yaprak"

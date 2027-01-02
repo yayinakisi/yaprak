@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7
+
+- The Alt+Tab switcher from 1.6 now works as soon as you update. KWin keeps the switcher it has already loaded until you log out, so after updating to 1.6 the old one stayed on screen and kept its size ([#1](https://github.com/yayinakisi/yaprak/issues/1)). KDE Store themes still need one logout after an update.
+- Updating no longer leaves empty folders of the previous version behind.
+
 ## 1.6
 
 - The Alt+Tab switcher now resizes when you open or close windows. It adds rows on narrow screens and shrinks again when fewer windows are open. This fixes [#1](https://github.com/yayinakisi/yaprak/issues/1) in the full installer and all 20 KDE Store themes.

@@ -1,10 +1,10 @@
 # KDE Store dağıtımı
 
-**Global Themes (Plasma 6)** kategorisindeki [Yaprak - Day and Night](https://store.kde.org/p/2385743/) ilanını güncelle. [İlan metni](LISTING.md) iki dilde hazır. İlk dosya olarak `global-themes/Yaprak-Cobalt-Night-1.6.zip` seçilebilir. Karşılık gelen görsel `previews/Yaprak-Cobalt-Night.png`. Diğer renkleri ve gündüz sürümlerini açıklayıcı dosya adlarıyla ayrı indirmeler olarak ekle. Her ZIP tek tema içerir.
+**Global Themes (Plasma 6)** kategorisindeki [Yaprak - Day and Night](https://store.kde.org/p/2385743/) ilanını güncelle. [İlan metni](LISTING.md) iki dilde hazır. İlk dosya olarak `global-themes/Yaprak-Cobalt-Night-1.7.zip` seçilebilir. Karşılık gelen görsel `previews/Yaprak-Cobalt-Night.png`. Diğer renkleri ve gündüz sürümlerini açıklayıcı dosya adlarıyla ayrı indirmeler olarak ekle. Her ZIP tek tema içerir.
 
 KDE Store başlıkta uzun çizgi ve `&` kabul etmiyor. En fazla beş etiket ve beş galeri görseli seçilebiliyor. Logo için depodaki `editor/icon.png` dosyasını kullan. Galeriye sırasıyla iki Cobalt paletini (Night, Day), `theme/previews/kobalt-gece/splash.png`, `docs/night.jpg` ve `docs/colors.jpg` dosyalarını ekle. Son iki görselde GitHub tam sürümünün ek bileşenleri de göründüğü için açıklamadaki ayrımı koru.
 
-**Yalnızca ilgili alt klasördeki paketi yükle.** GitHub Actions’ın toplu çıktı ZIP’i ve tam sürümün `yaprak-1.6.tar.gz` dosyası KDE genel tema kurucusuna uygun değildir. Tam sürümün `install.sh` betiği, yerel ikili dosyaları ve Sistem Ayarları modülü GitHub dağıtımında kalır.
+**Yalnızca ilgili alt klasördeki paketi yükle.** GitHub Actions’ın toplu çıktı ZIP’i ve tam sürümün `yaprak-1.7.tar.gz` dosyası KDE genel tema kurucusuna uygun değildir. Tam sürümün `install.sh` betiği, yerel ikili dosyaları ve Sistem Ayarları modülü GitHub dağıtımında kalır.
 
 ## Paketler
 
@@ -37,7 +37,7 @@ python3 store/check.py --plasma
 Hazır bir sürüm arşivinin açılmış kopyası varsa ilk iki komut yerine aşağıdaki komut kullanılabilir. Araçların QML dosyaları ve çevirileri her seferinde bu depodan alınır. Diğer varlıklar için aynı sürümün temiz `share` dizini gerekir. Kişisel kurulum dizinini kullanma.
 
 ```bash
-python3 store/build.py --share release/original/yaprak-1.6/share
+python3 store/build.py --share release/original/yaprak-1.7/share
 ```
 
 Çıktılar `release/kde-store-<sürüm>/` altındadır. `SHA256SUMS` dosyasını bu dizinde `sha256sum -c SHA256SUMS` ile denetle. GitHub Actions bunları `yaprak-kde-store` çıktısı olarak saklar. Betikler KDE Store’a yükleme yapmaz.

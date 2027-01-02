@@ -112,6 +112,11 @@ def dependency_options(fid, mode):
     }
 
 
+def switcher_source(share):
+    path, = (share / "kwin/tabbox").glob("yaprak-*")
+    return path
+
+
 def global_theme(share, source, work, out, ids):
     meta = metadata(source)
     _, _, fid, mode = meta["KPlugin"]["Id"].split(".")
@@ -126,7 +131,7 @@ def global_theme(share, source, work, out, ids):
         shutil.copytree(original / sub, contents / sub)
     switcher = contents / "windowswitcher"
     switcher.mkdir()
-    shutil.copyfile(share / "kwin/tabbox/yaprak/contents/ui/main.qml", switcher / "WindowSwitcher.qml")
+    shutil.copyfile(switcher_source(share) / "contents/ui/main.qml", switcher / "WindowSwitcher.qml")
     scheme = "Yaprak" + fid.capitalize() + mode.capitalize()
     store_scheme = scheme.replace("Yaprak", "YaprakStore", 1)
     palette = (share / "color-schemes" / (scheme + ".colors")).read_text()
@@ -169,8 +174,8 @@ def components(share, work, out):
         name = metadata(path)["KPlugin"]["Name"].replace(" ", "-")
         ident = source.name.replace("yaprak-", "yaprak-store-", 1)
         package(path, out / "plasma-styles" / f"{name}-Style-{VERSION}.zip", ident, "Plasma/Theme")
-    for folder, name in [("effects", "Effect"), ("tabbox", "Switcher")]:
-        path = shutil.copytree(share / "kwin" / folder / "yaprak", work / folder)
+    for source, name in [(share / "kwin/effects/yaprak", "Effect"), (switcher_source(share), "Switcher")]:
+        path = shutil.copytree(source, work / name)
         package(path, out / "kwin" / f"Yaprak-{name}-{VERSION}.zip", PREFIX + "." + name.lower())
 
 
